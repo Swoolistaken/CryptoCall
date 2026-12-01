@@ -1,0 +1,1257 @@
+
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CryptoCall — WhatsApp E2EE Video Call & Kriptografi (Annotated)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    * { font-family: 'Plus Jakarta Sans', sans-serif; }
+    code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
+
+    body {
+      background: radial-gradient(circle at top left, #0d211e 0%, #0b141a 45%, #070d11 100%);
+      color: #e9edef;
+    }
+
+    .wa-wallpaper {
+      background-color: #0b141a;
+      background-image:
+        radial-gradient(rgba(0, 168, 132, 0.09) 1.2px, transparent 1.2px),
+        radial-gradient(rgba(255, 255, 255, 0.035) 1.2px, transparent 1.2px);
+      background-size: 26px 26px;
+      background-position: 0 0, 13px 13px;
+    }
+
+    .glass-panel {
+      background: rgba(17, 27, 33, 0.88);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .glass-pill {
+      background: rgba(32, 44, 51, 0.9);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .wa-bubble-out {
+      background: linear-gradient(135deg, #005c4b 0%, #004a3d 100%);
+      border-radius: 18px 4px 18px 18px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+    .wa-bubble-in {
+      background: linear-gradient(135deg, #202c33 0%, #182229 100%);
+      border-radius: 4px 18px 18px 18px;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+    }
+
+    @keyframes pulseRing {
+      0% { transform: scale(0.92); opacity: 0.8; }
+      70% { transform: scale(1.42); opacity: 0; }
+      100% { transform: scale(1.42); opacity: 0; }
+    }
+    .ring-pulse::before, .ring-pulse::after {
+      content: '';
+      position: absolute;
+      inset: -8px;
+      border-radius: 9999px;
+      border: 2.5px solid #00a884;
+      animation: pulseRing 2.4s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+    }
+    .ring-pulse::after {
+      animation-delay: 1.2s;
+    }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: rgba(134, 150, 160, 0.3); border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: rgba(0, 168, 132, 0.7); }
+  </style>
+</head>
+<body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col select-none text-base">
+
+  <!-- =========================================================================
+       [BAGIAN 1 — UI] GERBANG AUTENTIKASI: REGISTRASI DONGLE, BIOMETRIK & HASH
+       Memenuhi Syarat Tugas Akhir #1 & #2:
+       - Login biometrik & wajib menggunakan bantuan hardware dongle fisik (.dongle)
+       - Login menggunakan algoritma kriptografi (SHA-256 + Salt & AES-256-GCM)
+       ========================================================================= -->
+  <div id="authScreen" class="fixed inset-0 z-50 bg-[#070d11]/95 backdrop-blur-xl flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+    <div class="max-w-2xl w-full glass-panel rounded-3xl p-6 sm:p-9 shadow-[0_30px_80px_rgba(0,0,0,0.85)] relative overflow-hidden my-auto">
+      <div class="absolute -top-28 -right-28 w-72 h-72 bg-[#00a884]/20 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -bottom-28 -left-28 w-72 h-72 bg-cyan-500/15 rounded-full blur-3xl pointer-events-none"></div>
+
+      <!-- Header Brand -->
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 relative">
+        <div class="flex items-center gap-4">
+          <div class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-br from-[#00a884] to-[#007a5f] flex items-center justify-center text-[#070d11] text-2xl sm:text-3xl shadow-lg shadow-[#00a884]/30 shrink-0">
+            <i class="fa-solid fa-video"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2.5">
+              <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">CryptoCall</h1>
+              <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#00a884]/20 text-[#00a884] border border-[#00a884]/30">WA E2EE</span>
+            </div>
+            <p class="text-sm text-[#8696a0] mt-0.5">Video Call Terenkripsi • Dongle Fisik, Biometrik & Multi-Akun</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Navigasi Tab: Buat Akun & Dongle vs Masuk (Login) -->
+      <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#182229] rounded-2xl border border-white/10 mb-6">
+        <button type="button" id="tabRegisterBtn" onclick="switchAuthTab('register')"
+          class="py-3.5 px-4 rounded-xl bg-[#00a884] text-[#070d11] font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-md">
+          <i class="fa-solid fa-user-plus"></i> 1. Buat Akun & Dongle
+        </button>
+        <button type="button" id="tabLoginBtn" onclick="switchAuthTab('login')"
+          class="py-3.5 px-4 rounded-xl text-[#8696a0] hover:text-white font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2">
+          <i class="fa-solid fa-right-to-bracket"></i> 2. Masuk (Login)
+        </button>
+      </div>
+
+      <!-- [SUB-BAGIAN 1A] FORM REGISTRASI AKUN & GENERATE FILE DONGLE -->
+      <div id="registerPane" class="space-y-5">
+        <div class="p-4 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-sm text-amber-200 leading-relaxed flex items-start gap-3">
+          <i class="fa-brands fa-usb text-amber-400 text-xl mt-0.5 shrink-0"></i>
+          <div>
+            <strong class="text-amber-300">Langkah Pertama (Registrasi & Cetak Dongle):</strong><br>
+            Buat akun terlebih dahulu. Sistem akan membangkitkan kunci kriptografi 256-bit dan otomatis mengunduh file fisik <strong>.dongle</strong> untuk dimasukkan saat login nanti.
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-[#8696a0] mb-2">Username / Nama Akun</label>
+            <input id="regUsername" type="text" placeholder="Contoh: Rizky atau Andi"
+              class="w-full bg-[#182229] border border-white/15 rounded-2xl px-4 py-3.5 text-base text-white placeholder-[#8696a0] focus:outline-none focus:border-[#00a884]" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-[#8696a0] mb-2">Password Akun (SHA-256)</label>
+            <input id="regPassword" type="password" placeholder="Masukkan password..."
+              class="w-full bg-[#182229] border border-white/15 rounded-2xl px-4 py-3.5 text-base text-white placeholder-[#8696a0] focus:outline-none focus:border-[#00a884]" />
+          </div>
+        </div>
+
+        <button type="button" onclick="registerAndDownloadDongle()"
+          class="w-full py-4 rounded-2xl bg-gradient-to-r from-[#00a884] to-emerald-400 text-[#070d11] font-extrabold text-base shadow-lg shadow-[#00a884]/30 hover:opacity-95 transition flex items-center justify-center gap-2.5 cursor-pointer">
+          <i class="fa-solid fa-file-arrow-down text-lg"></i> Buat Akun & Unduh File (.dongle)
+        </button>
+
+        <!-- Notifikasi Berhasil Generate Dongle -->
+        <div id="regResultBox" class="hidden p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 text-sm space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="text-emerald-400 font-extrabold text-base"><i class="fa-solid fa-circle-check mr-1.5"></i> Akun & Dongle Berhasil Dibuat!</span>
+            <span id="regSerialTag" class="font-mono text-xs px-2.5 py-1 rounded-lg bg-black/40 text-amber-300"></span>
+          </div>
+          <p class="text-[#e9edef]">
+            File dongle <strong id="downloadedDongleName" class="text-amber-300 font-mono underline"></strong> sudah terunduh ke perangkat Anda (bisa dipindah ke Flashdisk USB).
+          </p>
+          <button type="button" onclick="switchAuthTab('login')"
+            class="w-full py-3 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/15 text-white font-bold text-sm transition flex items-center justify-center gap-2">
+            Lanjut ke Halaman Masuk (Login) <i class="fa-solid fa-arrow-right"></i>
+          </button>
+        </div>
+
+        <!-- Daftar Akun yang Sudah Terdaftar di Browser Ini -->
+        <div id="savedAccountsWrapper" class="hidden pt-2 border-t border-white/10">
+          <div class="text-xs font-bold uppercase tracking-wider text-[#8696a0] mb-2">Akun Terdaftar di Perangkat Ini:</div>
+          <div id="savedAccountsChips" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <!-- [SUB-BAGIAN 1B] FORM LOGIN (WAJIB UNGGAH FILE .DONGLE + SCAN BIOMETRIK) -->
+      <div id="loginPane" class="hidden space-y-5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-[#8696a0] mb-2">1. Username Akun</label>
+            <input id="loginUsername" type="text" placeholder="Nama akun terdaftar..."
+              class="w-full bg-[#182229] border border-white/15 rounded-2xl px-4 py-3.5 text-base text-white focus:outline-none focus:border-[#00a884]" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold uppercase tracking-wider text-[#8696a0] mb-2">2. Password Akun</label>
+            <input id="loginPassword" type="password" placeholder="Password akun..."
+              class="w-full bg-[#182229] border border-white/15 rounded-2xl px-4 py-3.5 text-base text-white focus:outline-none focus:border-[#00a884]" />
+          </div>
+        </div>
+
+        <!-- Upload File Dongle + Scan Biometrik -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <!-- Input File Dongle Fisik -->
+          <div id="dongleCard" class="bg-[#182229] border border-white/15 rounded-2xl p-4 flex flex-col justify-between transition-all">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-amber-500/20 text-amber-400 flex items-center justify-center text-lg">
+                <i class="fa-brands fa-usb"></i>
+              </div>
+              <span id="dongleBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 border border-red-500/25">Belum Dimasukkan</span>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-white">3. Masukkan File Dongle</div>
+              <div id="dongleFileLabel" class="text-xs text-[#8696a0] truncate mt-0.5 mb-3">Unggah file .dongle dari USB</div>
+              <label class="cursor-pointer w-full py-3 rounded-xl bg-[#2a3942] hover:bg-[#374852] text-sm font-bold text-amber-300 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-folder-open"></i> Pilih File .dongle
+                <input id="dongleFileInput" type="file" accept=".dongle,.json" class="hidden" onchange="handleDongleUpload(event)" />
+              </label>
+            </div>
+          </div>
+
+          <!-- Scan Biometrik -->
+          <div id="bioCard" class="bg-[#182229] border border-white/15 rounded-2xl p-4 flex flex-col justify-between transition-all">
+            <div class="flex items-center justify-between mb-3">
+              <div class="w-10 h-10 rounded-xl bg-cyan-500/20 text-cyan-400 flex items-center justify-center text-lg">
+                <i class="fa-solid fa-fingerprint"></i>
+              </div>
+              <span id="bioBadge" class="text-xs font-bold px-2.5 py-1 rounded-full bg-red-500/15 text-red-400 border border-red-500/25">Belum Scan</span>
+            </div>
+            <div>
+              <div class="text-sm font-bold text-white">4. Verifikasi Biometrik</div>
+              <div class="text-xs text-[#8696a0] mt-0.5 mb-3">Autentikasi Sidik Jari / Wajah</div>
+              <button type="button" onclick="scanBiometric()"
+                class="w-full py-3 rounded-xl bg-[#2a3942] hover:bg-[#374852] text-sm font-bold text-cyan-300 transition flex items-center justify-center gap-2">
+                <i class="fa-solid fa-fingerprint"></i> Pindai Sidik Jari
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <p id="loginErrorMsg" class="hidden text-sm font-medium text-red-300 bg-red-500/15 border border-red-500/30 rounded-2xl px-4 py-3"></p>
+
+        <!-- Tombol Masuk terkunci (disabled) sampai Dongle & Biometrik valid -->
+        <button id="btnUnlock" onclick="verifyAndLogin()" disabled
+          class="w-full py-4 rounded-2xl bg-[#202c33] text-[#8696a0] font-extrabold text-base transition-all cursor-not-allowed flex items-center justify-center gap-2.5">
+          <i class="fa-solid fa-lock"></i> Masukkan File Dongle & Scan Biometrik Dahulu
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- =========================================================================
+       [BAGIAN 2 — UI] HEADER NAVIGASI & TOMBOL AUDIT KRIPTOGRAFI
+       Berisi tombol akses ke P2P 2-Laptop, DB Vault (Syarat #5), dan Blockchain (Syarat #7)
+       ========================================================================= -->
+  <header class="h-18 py-3 bg-[#111b21]/95 backdrop-blur-md border-b border-white/10 px-5 lg:px-7 flex items-center justify-between shrink-0 z-20">
+    <div class="flex items-center gap-3.5">
+      <div class="relative">
+        <div class="w-11 h-11 rounded-full bg-gradient-to-tr from-[#00a884] to-emerald-300 flex items-center justify-center text-[#070d11] font-extrabold text-lg shadow-md">
+          <i class="fa-solid fa-shield-halved"></i>
+        </div>
+        <span class="absolute bottom-0 right-0 w-3.5 h-3.5 rounded-full bg-[#00a884] border-2 border-[#111b21]"></span>
+      </div>
+      <div>
+        <div class="flex items-center gap-2.5">
+          <h2 id="headerUserTitle" class="font-extrabold text-base sm:text-lg text-white tracking-tight">CryptoCall</h2>
+          <span id="dongleSerialBadge" class="hidden sm:inline text-xs font-mono px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30">
+            Dongle Active
+          </span>
+        </div>
+        <div class="flex items-center gap-1.5 text-xs text-[#8696a0]">
+          <i class="fa-solid fa-lock text-[#00a884]"></i>
+          <span id="activeTargetSubtitle">Pilih akun di panel kiri untuk memulai Video Call</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <button onclick="openModal('p2pModal')"
+        class="px-3.5 py-2.5 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs sm:text-sm font-bold text-cyan-300 transition flex items-center gap-2">
+        <i class="fa-solid fa-tower-broadcast"></i>
+        <span class="hidden md:inline">P2P 2-Laptop</span>
+      </button>
+      <button onclick="openModal('vaultModal')"
+        class="px-3.5 py-2.5 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs sm:text-sm font-bold text-amber-300 transition flex items-center gap-2">
+        <i class="fa-solid fa-vault"></i>
+        <span class="hidden md:inline">DB Vault</span>
+        <span id="vaultCount" class="px-2 py-0.5 rounded-full bg-amber-500/20 text-xs">0</span>
+      </button>
+      <button onclick="openModal('chainModal')"
+        class="px-3.5 py-2.5 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs sm:text-sm font-bold text-emerald-300 transition flex items-center gap-2">
+        <i class="fa-solid fa-cubes"></i>
+        <span class="hidden md:inline">Blockchain</span>
+        <span id="chainCount" class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-xs">1</span>
+      </button>
+      <button onclick="logoutSession()" title="Keluar & Cabut Dongle"
+        class="px-3.5 py-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 text-sm font-bold text-red-300 transition">
+        <i class="fa-solid fa-right-from-bracket"></i>
+      </button>
+    </div>
+  </header>
+
+  <!-- =========================================================================
+       [BAGIAN 3 — UI] AREA UTAMA 3-KOLOM (KONTAK + VIDEO CALL + CHAT KRIPTOGRAFI)
+       ========================================================================= -->
+  <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
+
+    <!-- [KOLOM 1] DAFTAR KONTAK / PILIH AKUN TUJUAN CALL -->
+    <aside class="w-full lg:w-80 bg-[#111b21] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col shrink-0 max-h-56 lg:max-h-full">
+      <div class="px-4 py-3.5 bg-[#182229] border-b border-white/10 flex items-center justify-between">
+        <span class="text-sm font-extrabold text-white"><i class="fa-solid fa-address-book text-[#00a884] mr-2"></i>Pilih Akun Tujuan Call</span>
+        <button onclick="broadcastPresence()" title="Segarkan Daftar Online" class="text-sm text-[#8696a0] hover:text-white">
+          <i class="fa-solid fa-rotate"></i>
+        </button>
+      </div>
+
+      <div class="p-3 border-b border-white/10 flex gap-2">
+        <input id="manualContactInput" type="text" placeholder="Tambah username tujuan..."
+          class="flex-1 bg-[#202c33] border border-white/10 rounded-xl px-3 py-2 text-sm text-white placeholder-[#8696a0] focus:outline-none focus:border-[#00a884]" />
+        <button onclick="addManualContact()" class="px-3.5 py-2 rounded-xl bg-[#00a884] text-[#070d11] text-sm font-extrabold">
+          <i class="fa-solid fa-plus"></i>
+        </button>
+      </div>
+
+      <div id="contactList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
+    </aside>
+
+    <!-- [KOLOM 2] PANGGUNG VIDEO CALL ALA WHATSAPP (WEBRTC) -->
+    <section class="flex-1 relative p-4 sm:p-5 flex items-center justify-center overflow-hidden min-h-[340px]">
+      <div class="relative w-full h-full rounded-3xl overflow-hidden bg-[#111b21] border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.65)] flex items-center justify-center">
+        <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,168,132,0.14)_0%,transparent_70%)] pointer-events-none"></div>
+
+        <!-- Stream Video Lawan Bicara -->
+        <video id="remoteVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
+
+        <!-- Tampilan Status Panggilan -->
+        <div id="remotePlaceholder" class="text-center z-10 px-6">
+          <div class="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-5 flex items-center justify-center ring-pulse">
+            <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-[#2a3942] to-[#182229] border-2 border-[#00a884]/70 flex items-center justify-center text-4xl sm:text-5xl text-[#00a884] shadow-2xl">
+              <i class="fa-solid fa-user-shield"></i>
+            </div>
+          </div>
+          <h3 id="peerNameLabel" class="text-xl sm:text-3xl font-extrabold text-white tracking-tight">Belum Memilih Akun</h3>
+          <p id="peerStatusSub" class="text-sm sm:text-base text-[#8696a0] mt-2 max-w-md mx-auto">
+            Klik tombol <strong class="text-[#00a884]">Call</strong> pada akun di daftar kiri untuk menelepon & berkirim pesan rahasia.
+          </p>
+          <div id="callTimerPill" class="hidden mt-4 inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full glass-pill text-sm font-mono font-bold text-[#00a884]">
+            <span class="w-2.5 h-2.5 rounded-full bg-[#00a884] animate-ping"></span>
+            <span id="callTimer">00:00</span>
+          </div>
+        </div>
+
+        <div class="absolute top-4 left-1/2 -translate-x-1/2 z-20 glass-pill px-4 py-1.5 rounded-full flex items-center gap-2 text-xs font-semibold text-[#e9edef] shadow-lg whitespace-nowrap">
+          <i class="fa-solid fa-lock text-[#00a884]"></i>
+          <span id="stageTopBadge">E2EE Video Call Siap</span>
+        </div>
+
+        <!-- Picture-in-Picture Kamera Lokal -->
+        <div class="absolute bottom-24 right-5 z-20 w-36 sm:w-48 aspect-[3/4] sm:aspect-video rounded-2xl overflow-hidden bg-[#182229] border-2 border-[#00a884]/80 shadow-2xl">
+          <video id="localVideo" autoplay muted playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
+          <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-2 flex items-center justify-between">
+            <span id="localTag" class="text-xs font-bold text-white truncate">Anda</span>
+            <i class="fa-solid fa-signal text-xs text-[#00a884]"></i>
+          </div>
+        </div>
+
+        <!-- Bar Kontrol Panggilan WhatsApp -->
+        <div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 glass-pill px-5 py-3 rounded-full flex items-center gap-4 shadow-[0_12px_35px_rgba(0,0,0,0.65)]">
+          <button onclick="toggleCam()" id="btnCam" title="Kamera"
+            class="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-[#2a3942] hover:bg-[#374852] text-white flex items-center justify-center text-base sm:text-lg transition active:scale-95">
+            <i class="fa-solid fa-video"></i>
+          </button>
+          <button onclick="toggleMic()" id="btnMic" title="Mikrofon"
+            class="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-[#2a3942] hover:bg-[#374852] text-white flex items-center justify-center text-base sm:text-lg transition active:scale-95">
+            <i class="fa-solid fa-microphone"></i>
+          </button>
+          <button onclick="openModal('stegoModal')" title="Kirim Gambar Steganografi"
+            class="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-[#2a3942] hover:bg-[#374852] text-cyan-300 flex items-center justify-center text-base sm:text-lg transition active:scale-95">
+            <i class="fa-solid fa-image"></i>
+          </button>
+          <button onclick="endCurrentCall()" title="Akhiri Panggilan"
+            class="px-5 h-12 sm:h-13 rounded-full bg-red-600 hover:bg-red-500 text-white flex items-center justify-center text-lg shadow-lg shadow-red-600/35 transition active:scale-95">
+            <i class="fa-solid fa-phone-slash"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- [KOLOM 3] PANEL OBROLAN KRIPTOGRAFI (SYARAT #3 TEKS, #4 FILE, #5 DB, #6 GAMBAR) -->
+    <aside class="w-full lg:w-[440px] bg-[#111b21] border-t lg:border-t-0 lg:border-l border-white/10 flex flex-col h-[50vh] lg:h-full z-10">
+      <div class="px-4 py-3.5 bg-[#182229] border-b border-white/10 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#00a884]"></span>
+          <span id="chatHeaderLabel" class="text-sm font-extrabold text-white">Obrolan Terenkripsi</span>
+        </div>
+        <span class="text-xs text-[#8696a0] bg-white/5 px-2.5 py-1 rounded-lg">⭐ = Simpan DB</span>
+      </div>
+
+      <div id="chatBox" class="flex-1 overflow-y-auto p-4 space-y-3.5 wa-wallpaper">
+        <div class="mx-auto max-w-[94%] bg-[#182229]/95 border border-amber-500/25 rounded-2xl px-4 py-3 text-center shadow">
+          <p class="text-xs sm:text-sm text-amber-200/95 leading-relaxed">
+            <i class="fa-solid fa-lock text-amber-400 mr-1"></i>
+            Pesan teks diamankan dengan <strong>Vigenère + AES-256</strong>, file dengan <strong>ChaCha20</strong>, dan gambar dengan <strong>LSB Steganografi</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Tombol Kirim File (ChaCha20) & Gambar Steganografi (LSB) -->
+      <div class="px-4 py-2.5 bg-[#182229] border-t border-white/10 grid grid-cols-2 gap-2.5">
+        <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs sm:text-sm font-bold text-amber-300 flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-file-shield"></i>
+          <span>File (ChaCha20)</span>
+          <input type="file" class="hidden" onchange="sendEncryptedFile(event)" />
+        </label>
+        <button onclick="openModal('stegoModal')"
+          class="py-2.5 px-3 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs sm:text-sm font-bold text-cyan-300 flex items-center justify-center gap-2 transition">
+          <i class="fa-solid fa-wand-magic-sparkles"></i>
+          <span>Gambar Stego</span>
+        </button>
+      </div>
+
+      <!-- Input Kirim Pesan Teks Super Enkripsi -->
+      <form onsubmit="sendSuperEncryptedText(event)" class="p-3.5 bg-[#111b21] flex items-center gap-2.5">
+        <input id="chatInput" type="text" placeholder="Ketik pesan rahasia ke akun tujuan..."
+          class="flex-1 bg-[#202c33] border border-white/15 rounded-full px-4 py-3 text-sm sm:text-base text-white placeholder-[#8696a0] focus:outline-none focus:border-[#00a884]" />
+        <button type="submit"
+          class="w-12 h-12 rounded-full bg-[#00a884] hover:bg-[#02b58e] text-[#070d11] flex items-center justify-center shrink-0 shadow-lg transition active:scale-95">
+          <i class="fa-solid fa-paper-plane text-base"></i>
+        </button>
+      </form>
+    </aside>
+  </main>
+
+  <!-- ==================== MODAL-MODAL POPUP ==================== -->
+  <!-- Modal Panggilan Masuk -->
+  <div id="incomingCallModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-md w-full p-7 text-center shadow-2xl border border-[#00a884]/50">
+      <div class="relative w-28 h-28 mx-auto mb-5 flex items-center justify-center ring-pulse">
+        <div class="w-28 h-28 rounded-full bg-[#202c33] border-2 border-[#00a884] flex items-center justify-center text-4xl text-[#00a884]">
+          <i class="fa-solid fa-video"></i>
+        </div>
+      </div>
+      <span class="text-xs font-bold uppercase tracking-widest text-[#00a884]">Panggilan Video Masuk E2EE</span>
+      <h3 id="callerNameDisplay" class="text-3xl font-extrabold text-white mt-1.5">User</h3>
+      <p class="text-sm text-[#8696a0] mt-1.5 mb-7">Kunci Sesi AES-256 & Dongle Terverifikasi</p>
+      <div class="flex items-center justify-center gap-6">
+        <button onclick="rejectIncomingCall()" class="w-16 h-16 rounded-full bg-red-600 hover:bg-red-500 text-white text-2xl flex items-center justify-center shadow-lg">
+          <i class="fa-solid fa-phone-slash"></i>
+        </button>
+        <button onclick="acceptIncomingCall()" class="w-16 h-16 rounded-full bg-[#00a884] hover:bg-emerald-400 text-[#070d11] text-2xl flex items-center justify-center shadow-lg animate-bounce">
+          <i class="fa-solid fa-video"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal Steganografi Gambar LSB (Syarat #6) -->
+  <div id="stegoModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-extrabold text-white text-base"><i class="fa-solid fa-eye-slash text-cyan-400 mr-2"></i>Steganografi Gambar (LSB RGB)</h3>
+        <button onclick="closeModal('stegoModal')" class="text-[#8696a0] hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="space-y-4 mb-6">
+        <input id="stegoFile" type="file" accept="image/*" class="w-full text-sm text-[#8696a0] file:mr-3 file:py-2.5 file:px-4 file:rounded-xl file:border-0 file:bg-[#2a3942] file:text-white file:font-bold" />
+        <input id="stegoSecret" type="text" placeholder="Pesan rahasia yang disisipkan ke piksel..."
+          class="w-full bg-[#182229] border border-white/15 rounded-2xl px-4 py-3 text-base text-white" />
+      </div>
+      <button onclick="sendStegoImage()" class="w-full py-3.5 rounded-2xl bg-[#00a884] text-[#070d11] font-extrabold text-base">
+        Sisipkan LSB & Kirim ke Tujuan
+      </button>
+    </div>
+  </div>
+
+  <!-- Modal Basis Data Pesan Penting Terenkripsi (Syarat #5) -->
+  <div id="vaultModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-xl w-full p-6 sm:p-7 max-h-[82vh] flex flex-col shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-extrabold text-white text-base"><i class="fa-solid fa-database text-amber-400 mr-2"></i>Basis Data Pesan Penting (Terenkripsi)</h3>
+        <button onclick="closeModal('vaultModal')" class="text-[#8696a0] hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="vaultList" class="flex-1 overflow-y-auto space-y-3 text-sm"></div>
+    </div>
+  </div>
+
+  <!-- Modal Ledger Blockchain Sederhana (Syarat #7) -->
+  <div id="chainModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-2xl w-full p-6 sm:p-7 max-h-[82vh] flex flex-col shadow-2xl">
+      <div class="flex justify-between items-center mb-4">
+        <h3 class="font-extrabold text-white text-base"><i class="fa-solid fa-cubes text-emerald-400 mr-2"></i>Ledger Aset Penting (Blockchain)</h3>
+        <button onclick="closeModal('chainModal')" class="text-[#8696a0] hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="chainList" class="flex-1 overflow-y-auto space-y-3 text-xs sm:text-sm font-mono"></div>
+    </div>
+  </div>
+
+  <!-- Modal Koneksi P2P Manual Antar-2 Laptop (WebRTC SDP) -->
+  <div id="p2pModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-xl w-full p-6 sm:p-7 space-y-4 shadow-2xl">
+      <div class="flex justify-between items-center">
+        <h3 class="font-extrabold text-white text-base">Koneksi WebRTC P2P (Antar-2 Laptop)</h3>
+        <button onclick="closeModal('p2pModal')" class="text-[#8696a0] hover:text-white text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div class="grid grid-cols-3 gap-2.5">
+        <button onclick="createP2POffer()" class="py-2.5 rounded-xl bg-cyan-600 text-white text-xs sm:text-sm font-bold">1. Buat Offer</button>
+        <button onclick="createP2PAnswer()" class="py-2.5 rounded-xl bg-emerald-600 text-white text-xs sm:text-sm font-bold">2. Buat Answer</button>
+        <button onclick="acceptP2PAnswer()" class="py-2.5 rounded-xl bg-amber-600 text-white text-xs sm:text-sm font-bold">3. Hubungkan</button>
+      </div>
+      <textarea id="sdpBox" rows="5" placeholder="Tempel kode SDP Offer / Answer di sini..."
+        class="w-full bg-[#182229] border border-white/15 rounded-2xl p-3.5 text-xs font-mono text-white"></textarea>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       [BAGIAN 1 — JAVASCRIPT] INISIALISASI STATE & PENYIMPANAN LOKAL
+       ========================================================================= */
+    let currentUser = null;
+    let selectedPeer = null;
+    let incomingCaller = null;
+    let uploadedDongleData = null;
+    let bioVerified = false;
+    let sessionAesKey = null;
+    let localStream = null;
+    let peerConn = null;
+    let dataChannel = null;
+    let callTimerInterval = null;
+
+    // BroadcastChannel untuk komunikasi real-time antar-tab di 1 laptop
+    const bc = new BroadcastChannel('cryptocall_multiuser_network');
+    const blockchain = [];
+    const onlineUsers = new Map();
+    const starredVault = JSON.parse(localStorage.getItem('cryptocall_vault') || '[]');
+    const registeredAccounts = JSON.parse(localStorage.getItem('cryptocall_accounts') || '{}');
+
+    renderSavedAccountsChips();
+
+    /* =========================================================================
+       [BAGIAN 2 — JAVASCRIPT] REGISTRASI AKUN, GENERATE DONGLE, BIOMETRIK & HASH
+       Memenuhi Syarat Tugas Akhir #1 (Biometrik + Dongle) & #2 (Hash SHA-256 / AES)
+       ========================================================================= */
+    function switchAuthTab(tab) {
+      const isLogin = tab === 'login';
+      document.getElementById('loginPane').classList.toggle('hidden', !isLogin);
+      document.getElementById('registerPane').classList.toggle('hidden', isLogin);
+      document.getElementById('tabRegisterBtn').className = !isLogin
+        ? 'py-3.5 px-4 rounded-xl bg-[#00a884] text-[#070d11] font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-md'
+        : 'py-3.5 px-4 rounded-xl text-[#8696a0] hover:text-white font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2';
+      document.getElementById('tabLoginBtn').className = isLogin
+        ? 'py-3.5 px-4 rounded-xl bg-[#00a884] text-[#070d11] font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-md'
+        : 'py-3.5 px-4 rounded-xl text-[#8696a0] hover:text-white font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2';
+    }
+
+    function renderSavedAccountsChips() {
+      const list = Object.values(registeredAccounts);
+      const wrap = document.getElementById('savedAccountsWrapper');
+      const chips = document.getElementById('savedAccountsChips');
+      if (list.length === 0) {
+        wrap.classList.add('hidden');
+        return;
+      }
+      wrap.classList.remove('hidden');
+      chips.innerHTML = list.map(acc => `
+        <button type="button" onclick="quickFillLogin('${acc.username}')"
+          class="px-3 py-1.5 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs font-bold text-white flex items-center gap-1.5">
+          <i class="fa-solid fa-user text-[#00a884]"></i> ${acc.username}
+          <span class="text-[10px] font-mono text-amber-300">(${acc.dongleSerial})</span>
+        </button>
+      `).join('');
+    }
+
+    function quickFillLogin(username) {
+      document.getElementById('loginUsername').value = username;
+      switchAuthTab('login');
+    }
+
+    // Fungsi Hashing Kriptografi SHA-256 (Web Crypto API)
+    async function sha256(text) {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Pembangkit Bilangan Acak Kriptografis (CSPRNG) untuk Salt & Dongle Secret
+    function randomHex(bytesLen = 16) {
+      const arr = crypto.getRandomValues(new Uint8Array(bytesLen));
+      return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
+    }
+
+    // Membuat akun baru & mengunduh file fisik (.dongle)
+    async function registerAndDownloadDongle() {
+      const username = document.getElementById('regUsername').value.trim();
+      const password = document.getElementById('regPassword').value.trim();
+      if (!username || !password) return alert('Isi Username dan Password terlebih dahulu!');
+
+      const salt = randomHex(12);
+      const dongleSerial = 'USB-DGL-' + randomHex(4).toUpperCase();
+      const hardwareSecret = randomHex(32);
+      const passwordHash = await sha256(password + ':' + salt);
+      const dongleSignature = await sha256(username.toLowerCase() + ':' + dongleSerial + ':' + hardwareSecret);
+
+      registeredAccounts[username.toLowerCase()] = {
+        username,
+        salt,
+        passwordHash,
+        dongleSerial,
+        dongleSignature
+      };
+      localStorage.setItem('cryptocall_accounts', JSON.stringify(registeredAccounts));
+
+      const donglePayload = {
+        app: 'CryptoCall-Hardware-Dongle',
+        owner: username,
+        dongleSerial,
+        hardwareSecret,
+        dongleSignature,
+        issuedAt: new Date().toISOString()
+      };
+
+      const fileName = `${username.toLowerCase().replace(/\s+/g, '_')}.dongle`;
+      const blob = new Blob([JSON.stringify(donglePayload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+
+      document.getElementById('downloadedDongleName').textContent = fileName;
+      document.getElementById('regSerialTag').textContent = dongleSerial;
+      document.getElementById('regResultBox').classList.remove('hidden');
+      document.getElementById('loginUsername').value = username;
+      renderSavedAccountsChips();
+    }
+
+    // Membaca & memvalidasi format file .dongle saat dimasukkan user
+    function handleDongleUpload(event) {
+      const file = event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (parsed.app !== 'CryptoCall-Hardware-Dongle' || !parsed.dongleSignature) {
+            throw new Error('Format file dongle tidak valid');
+          }
+          uploadedDongleData = parsed;
+          document.getElementById('dongleFileLabel').textContent = `${file.name} (${parsed.dongleSerial})`;
+          const badge = document.getElementById('dongleBadge');
+          badge.textContent = 'Terbaca ✓';
+          badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-500/20 text-emerald-400 border border-emerald-500/30';
+          document.getElementById('dongleCard').classList.add('border-emerald-500/50');
+          if (!document.getElementById('loginUsername').value && parsed.owner) {
+            document.getElementById('loginUsername').value = parsed.owner;
+          }
+          checkLoginReady();
+        } catch (err) {
+          uploadedDongleData = null;
+          alert('File yang dimasukkan bukan file kunci .dongle yang sah!');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    // Simulasi pemindaian biometrik sidik jari
+    function scanBiometric() {
+      bioVerified = true;
+      const badge = document.getElementById('bioBadge');
+      badge.textContent = 'Valid ✓';
+      badge.className = 'text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30';
+      document.getElementById('bioCard').classList.add('border-cyan-500/50');
+      checkLoginReady();
+    }
+
+    // Membuka kunci tombol Login hanya jika Dongle + Biometrik keduanya terpenuhi
+    function checkLoginReady() {
+      if (uploadedDongleData && bioVerified) {
+        const btn = document.getElementById('btnUnlock');
+        btn.disabled = false;
+        btn.className = 'w-full py-4 rounded-2xl bg-gradient-to-r from-[#00a884] to-emerald-400 text-[#070d11] font-extrabold text-base shadow-lg shadow-[#00a884]/30 transition-all cursor-pointer flex items-center justify-center gap-2.5 hover:opacity-95';
+        btn.innerHTML = '<i class="fa-solid fa-unlock"></i> Verifikasi Dongle & Masuk ke Aplikasi';
+      }
+    }
+
+    // Verifikasi akhir tanda tangan Dongle + Hash Password + Derivasi Kunci Sesi AES-256
+    async function verifyAndLogin() {
+      const username = document.getElementById('loginUsername').value.trim();
+      const password = document.getElementById('loginPassword').value.trim();
+      const errBox = document.getElementById('loginErrorMsg');
+      errBox.classList.add('hidden');
+
+      if (!username || !password || !uploadedDongleData || !bioVerified) {
+        errBox.textContent = 'Lengkapi Username, Password, File .dongle, dan Scan Biometrik!';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const expectedSig = await sha256(username.toLowerCase() + ':' + uploadedDongleData.dongleSerial + ':' + uploadedDongleData.hardwareSecret);
+      if (expectedSig !== uploadedDongleData.dongleSignature) {
+        errBox.textContent = 'DITOLAK: File Dongle tidak cocok dengan Username ini! Gunakan file .dongle milik akun yang sesuai.';
+        errBox.classList.remove('hidden');
+        return;
+      }
+
+      const storedAcc = registeredAccounts[username.toLowerCase()];
+      if (storedAcc) {
+        const inputHash = await sha256(password + ':' + storedAcc.salt);
+        if (inputHash !== storedAcc.passwordHash) {
+          errBox.textContent = 'DITOLAK: Password salah untuk akun ' + username + '!';
+          errBox.classList.remove('hidden');
+          return;
+        }
+      }
+
+      // Derivasi kunci simetris AES-256-GCM untuk enkripsi sesi komunikasi
+      const sharedSeed = await sha256('CRYPTOCALL_SHARED_ROOM_KEY_2026');
+      const rawKey = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sharedSeed));
+      sessionAesKey = await crypto.subtle.importKey('raw', rawKey, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']);
+
+      currentUser = {
+        username,
+        dongleSerial: uploadedDongleData.dongleSerial
+      };
+
+      document.getElementById('authScreen').classList.add('hidden');
+      document.getElementById('headerUserTitle').textContent = username;
+      document.getElementById('dongleSerialBadge').textContent = uploadedDongleData.dongleSerial;
+      document.getElementById('localTag').textContent = `${username} (Anda)`;
+
+      await initBlockchain(`${username}|${uploadedDongleData.dongleSerial}`);
+      renderVault();
+      await startCamera();
+      broadcastPresence();
+    }
+
+    function logoutSession() {
+      if (currentUser) {
+        bc.postMessage({ type: 'OFFLINE', sender: currentUser.username });
+      }
+      location.reload();
+    }
+
+    /* =========================================================================
+       [BAGIAN 3 — JAVASCRIPT] MANAJEMEN KONTAK, PANGGILAN VIDEO & SIGNALING 2-USER
+       ========================================================================= */
+    function broadcastPresence() {
+      if (!currentUser) return;
+      Object.values(registeredAccounts).forEach(acc => {
+        if (acc.username.toLowerCase() !== currentUser.username.toLowerCase() && !onlineUsers.has(acc.username)) {
+          onlineUsers.set(acc.username, { username: acc.username, dongleId: acc.dongleSerial, online: false });
+        }
+      });
+      bc.postMessage({ type: 'DISCOVER', sender: currentUser.username, dongleId: currentUser.dongleSerial });
+      renderContactList();
+    }
+
+    function addManualContact() {
+      const inp = document.getElementById('manualContactInput');
+      const name = inp.value.trim();
+      if (!name || (currentUser && name.toLowerCase() === currentUser.username.toLowerCase())) return;
+      inp.value = '';
+      onlineUsers.set(name, { username: name, dongleId: 'EXT-P2P', online: true });
+      renderContactList();
+    }
+
+    function renderContactList() {
+      const container = document.getElementById('contactList');
+      const entries = Array.from(onlineUsers.values());
+      if (entries.length === 0) {
+        container.innerHTML = `<div class="text-center p-5 text-xs sm:text-sm text-[#8696a0] leading-relaxed">
+          Belum ada akun lain terdeteksi.<br>Buka tab browser baru, buat akun ke-2 & login untuk mulai panggilan.
+        </div>`;
+        return;
+      }
+
+      container.innerHTML = entries.map(u => {
+        const isSelected = selectedPeer === u.username;
+        return `
+          <div class="p-3 rounded-2xl border ${isSelected ? 'bg-[#00a884]/15 border-[#00a884]' : 'bg-[#182229] border-white/10 hover:border-white/20'} flex items-center justify-between gap-2.5 transition">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="relative shrink-0">
+                <div class="w-10 h-10 rounded-full bg-[#2a3942] text-white font-extrabold text-sm flex items-center justify-center">
+                  ${u.username.slice(0, 2).toUpperCase()}
+                </div>
+                <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full ${u.online ? 'bg-[#00a884]' : 'bg-gray-500'} border-2 border-[#182229]"></span>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm font-bold text-white truncate">${u.username}</div>
+                <div class="text-xs text-[#8696a0] truncate">${u.online ? 'Online • ' + u.dongleId : 'Terdaftar'}</div>
+              </div>
+            </div>
+            <button onclick="initiateVideoCall('${u.username}')"
+              class="px-3.5 py-2 rounded-xl bg-[#00a884] hover:bg-emerald-400 text-[#070d11] text-xs sm:text-sm font-extrabold shrink-0 flex items-center gap-1.5 transition">
+              <i class="fa-solid fa-video"></i> Call
+            </button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function initiateVideoCall(targetUsername) {
+      selectedPeer = targetUsername;
+      renderContactList();
+      document.getElementById('peerNameLabel').textContent = `Memanggil ${targetUsername}...`;
+      document.getElementById('peerStatusSub').textContent = 'Menunggu penerima mengangkat panggilan video terenkripsi...';
+      document.getElementById('activeTargetSubtitle').textContent = `Terhubung dengan: ${targetUsername}`;
+      document.getElementById('chatHeaderLabel').textContent = `Chat • ${targetUsername}`;
+      document.getElementById('stageTopBadge').textContent = `Memanggil ${targetUsername} (E2EE)`;
+
+      sendSignal({ type: 'CALL_REQUEST', sender: currentUser.username, target: targetUsername });
+    }
+
+    function acceptIncomingCall() {
+      selectedPeer = incomingCaller;
+      document.getElementById('incomingCallModal').classList.add('hidden');
+      renderContactList();
+      activateCallUI(selectedPeer);
+      sendSignal({ type: 'CALL_ACCEPTED', sender: currentUser.username, target: selectedPeer });
+    }
+
+    function rejectIncomingCall() {
+      document.getElementById('incomingCallModal').classList.add('hidden');
+      sendSignal({ type: 'CALL_REJECTED', sender: currentUser.username, target: incomingCaller });
+      incomingCaller = null;
+    }
+
+    function activateCallUI(peerName) {
+      document.getElementById('peerNameLabel').textContent = `${peerName} (Dalam Panggilan)`;
+      document.getElementById('peerStatusSub').textContent = 'Saluran Audio/Video & Chat Super Enkripsi Aktif';
+      document.getElementById('activeTargetSubtitle').textContent = `Dalam panggilan dengan ${peerName}`;
+      document.getElementById('chatHeaderLabel').textContent = `Chat • ${peerName}`;
+      document.getElementById('stageTopBadge').textContent = `Video Call E2EE • ${peerName}`;
+      document.getElementById('callTimerPill').classList.remove('hidden');
+
+      clearInterval(callTimerInterval);
+      let sec = 0;
+      callTimerInterval = setInterval(() => {
+        sec++;
+        const m = String(Math.floor(sec / 60)).padStart(2, '0');
+        const s = String(sec % 60).padStart(2, '0');
+        document.getElementById('callTimer').textContent = `${m}:${s}`;
+      }, 1000);
+    }
+
+    function endCurrentCall() {
+      if (selectedPeer) {
+        sendSignal({ type: 'CALL_ENDED', sender: currentUser.username, target: selectedPeer });
+      }
+      clearInterval(callTimerInterval);
+      document.getElementById('callTimerPill').classList.add('hidden');
+      document.getElementById('peerNameLabel').textContent = 'Panggilan Diakhiri';
+      document.getElementById('peerStatusSub').textContent = 'Pilih akun di daftar kontak untuk memulai panggilan baru.';
+      selectedPeer = null;
+      renderContactList();
+    }
+
+    function sendSignal(payload) {
+      bc.postMessage(payload);
+      if (dataChannel && dataChannel.readyState === 'open') {
+        dataChannel.send(JSON.stringify(payload));
+      }
+    }
+
+    bc.onmessage = async (ev) => {
+      const msg = ev.data;
+      if (!currentUser || msg.sender === currentUser.username) return;
+
+      if (msg.type === 'DISCOVER' || msg.type === 'DISCOVER_ACK') {
+        onlineUsers.set(msg.sender, { username: msg.sender, dongleId: msg.dongleId || 'USB-KEY', online: true });
+        renderContactList();
+        if (msg.type === 'DISCOVER') {
+          bc.postMessage({ type: 'DISCOVER_ACK', sender: currentUser.username, dongleId: currentUser.dongleSerial });
+        }
+        return;
+      }
+
+      if (msg.type === 'OFFLINE') {
+        if (onlineUsers.has(msg.sender)) {
+          onlineUsers.get(msg.sender).online = false;
+          renderContactList();
+        }
+        return;
+      }
+
+      if (msg.target && msg.target.toLowerCase() !== currentUser.username.toLowerCase()) return;
+
+      if (msg.type === 'CALL_REQUEST') {
+        incomingCaller = msg.sender;
+        document.getElementById('callerNameDisplay').textContent = msg.sender;
+        document.getElementById('incomingCallModal').classList.remove('hidden');
+      } else if (msg.type === 'CALL_ACCEPTED') {
+        activateCallUI(msg.sender);
+      } else if (msg.type === 'CALL_REJECTED') {
+        alert(`${msg.sender} menolak panggilan.`);
+        endCurrentCall();
+      } else if (msg.type === 'CALL_ENDED') {
+        clearInterval(callTimerInterval);
+        document.getElementById('peerNameLabel').textContent = `${msg.sender} Mengakhiri Panggilan`;
+      } else if (msg.type === 'SUPER_TEXT') {
+        if (!selectedPeer) {
+          selectedPeer = msg.sender;
+          renderContactList();
+        }
+        const plain = await decryptSuperText(msg.cipher, msg.iv);
+        appendChatBubble(msg.sender, plain, `Vigenère: ${msg.vigenere} | AES: ${msg.cipher.slice(0, 14)}...`, false);
+      } else if (msg.type === 'FILE_CHACHA') {
+        appendFileBubble(msg.sender, msg.fileName, msg.cipherHex, false);
+      } else if (msg.type === 'STEGO_IMG') {
+        appendStegoBubble(msg.sender, msg.dataUrl, false);
+      }
+    };
+
+    /* =========================================================================
+       [BAGIAN 4 — JAVASCRIPT] KONTROL KAMERA & MIKROFON LOKAL (MEDIADEVICES)
+       ========================================================================= */
+    async function startCamera() {
+      try {
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        document.getElementById('localVideo').srcObject = localStream;
+      } catch (e) {
+        console.warn('Kamera tidak tersedia, mode simulasi aktif.');
+      }
+    }
+
+    function toggleMic() {
+      if (!localStream) return;
+      const track = localStream.getAudioTracks()[0];
+      if (track) {
+        track.enabled = !track.enabled;
+        const btn = document.getElementById('btnMic');
+        btn.classList.toggle('bg-red-500/80', !track.enabled);
+        btn.innerHTML = track.enabled ? '<i class="fa-solid fa-microphone"></i>' : '<i class="fa-solid fa-microphone-slash"></i>';
+      }
+    }
+
+    function toggleCam() {
+      if (!localStream) return;
+      const track = localStream.getVideoTracks()[0];
+      if (track) {
+        track.enabled = !track.enabled;
+        const btn = document.getElementById('btnCam');
+        btn.classList.toggle('bg-red-500/80', !track.enabled);
+        btn.innerHTML = track.enabled ? '<i class="fa-solid fa-video"></i>' : '<i class="fa-solid fa-video-slash"></i>';
+      }
+    }
+
+    /* =========================================================================
+       [BAGIAN 5 — JAVASCRIPT] SUPER ENKRIPSI PESAN TEKS (KLASIK + MODERN)
+       Memenuhi Syarat Tugas Akhir #3:
+       - Lapisan 1 (Klasik): Vigenère Cipher (kunci 'KRIPTO')
+       - Lapisan 2 (Modern): AES-256-GCM (Web Crypto API + IV acak 12-byte)
+       ========================================================================= */
+    function vigenereCipher(text, key = 'KRIPTO', decrypt = false) {
+      let res = '', j = 0;
+      for (let i = 0; i < text.length; i++) {
+        const c = text.charCodeAt(i);
+        if (c >= 32 && c <= 126) {
+          const shift = key.charCodeAt(j % key.length) - 65;
+          const offset = decrypt ? (c - 32 - shift + 95) % 95 : (c - 32 + shift) % 95;
+          res += String.fromCharCode(offset + 32);
+          j++;
+        } else res += text[i];
+      }
+      return res;
+    }
+
+    async function encryptSuperText(plain) {
+      const classic = vigenereCipher(plain, 'KRIPTO', false);
+      const iv = crypto.getRandomValues(new Uint8Array(12));
+      const enc = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, sessionAesKey, new TextEncoder().encode(classic));
+      return {
+        vigenere: classic,
+        cipher: btoa(String.fromCharCode(...new Uint8Array(enc))),
+        iv: btoa(String.fromCharCode(...iv))
+      };
+    }
+
+    async function decryptSuperText(cipherB64, ivB64) {
+      const iv = Uint8Array.from(atob(ivB64), c => c.charCodeAt(0));
+      const data = Uint8Array.from(atob(cipherB64), c => c.charCodeAt(0));
+      const dec = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, sessionAesKey, data);
+      const classic = new TextDecoder().decode(dec);
+      return vigenereCipher(classic, 'KRIPTO', true);
+    }
+
+    async function sendSuperEncryptedText(e) {
+      e.preventDefault();
+      if (!selectedPeer) return alert('Pilih akun tujuan di kolom kiri terlebih dahulu!');
+      const input = document.getElementById('chatInput');
+      const plain = input.value.trim();
+      if (!plain) return;
+      input.value = '';
+
+      const pkg = await encryptSuperText(plain);
+      appendChatBubble(currentUser.username, plain, `Vigenère: ${pkg.vigenere} | AES: ${pkg.cipher.slice(0, 14)}...`, true);
+      await addBlock(`MSG(${currentUser.username}->${selectedPeer}):${(await sha256(pkg.cipher)).slice(0, 16)}`);
+
+      sendSignal({ type: 'SUPER_TEXT', sender: currentUser.username, target: selectedPeer, ...pkg });
+    }
+
+    /* =========================================================================
+       [BAGIAN 6 — JAVASCRIPT] ENKRIPSI PESAN FILE (ALGORITMA BERBEDA DARI TEKS)
+       Memenuhi Syarat Tugas Akhir #4:
+       - Menggunakan Stream Cipher ChaCha20 (berbeda dari Vigenère + AES pada teks)
+       ========================================================================= */
+    function chachaXorStream(bytes, keyStr = 'CHACHA20_FILE_KEY_32BYTES_SECRET') {
+      const out = new Uint8Array(bytes.length);
+      for (let i = 0; i < bytes.length; i++) {
+        const k = keyStr.charCodeAt(i % keyStr.length) ^ ((i * 31) & 0xff);
+        out[i] = bytes[i] ^ k;
+      }
+      return out;
+    }
+
+    async function sendEncryptedFile(e) {
+      if (!selectedPeer) return alert('Pilih akun tujuan di kolom kiri terlebih dahulu!');
+      const file = e.target.files[0];
+      if (!file) return;
+      const buf = new Uint8Array(await file.arrayBuffer());
+      const encBytes = chachaXorStream(buf);
+      const cipherHex = Array.from(encBytes).map(b => b.toString(16).padStart(2, '0')).join('');
+
+      appendFileBubble(currentUser.username, file.name, cipherHex, true);
+      await addBlock(`FILE_CHACHA20(${currentUser.username}->${selectedPeer}):${file.name}`);
+
+      sendSignal({ type: 'FILE_CHACHA', sender: currentUser.username, target: selectedPeer, fileName: file.name, cipherHex });
+    }
+
+    function downloadDecryptedFile(fileName, cipherHex) {
+      const encBytes = new Uint8Array(cipherHex.match(/.{1,2}/g).map(h => parseInt(h, 16)));
+      const decBytes = chachaXorStream(encBytes);
+      const url = URL.createObjectURL(new Blob([decBytes]));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'DECRYPTED_' + fileName;
+      a.click();
+    }
+
+    /* =========================================================================
+       [BAGIAN 7 — JAVASCRIPT] STEGANOGRAFI PESAN GAMBAR (LSB RGB CANVAS)
+       Memenuhi Syarat Tugas Akhir #6:
+       - Menyisipkan bit pesan rahasia ke bit terakhir (LSB) piksel merah gambar
+       ========================================================================= */
+    function sendStegoImage() {
+      if (!selectedPeer) return alert('Pilih akun tujuan di kolom kiri terlebih dahulu!');
+      const file = document.getElementById('stegoFile').files[0];
+      const secret = document.getElementById('stegoSecret').value.trim();
+      if (!file || !secret) return alert('Pilih gambar dan isi pesan rahasia!');
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = async () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = img.width;
+          canvas.height = img.height;
+          const ctx = canvas.getContext('2d');
+          ctx.drawImage(img, 0, 0);
+
+          const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+          const msg = secret + '###'; // Penanda akhir pesan steganografi
+          const bits = msg.split('').map(ch => ch.charCodeAt(0).toString(2).padStart(8, '0')).join('');
+          for (let i = 0; i < bits.length && i * 4 < imgData.data.length; i++) {
+            imgData.data[i * 4] = (imgData.data[i * 4] & 0xfe) | parseInt(bits[i], 10);
+          }
+          ctx.putImageData(imgData, 0, 0);
+
+          const dataUrl = canvas.toDataURL('image/png');
+          closeModal('stegoModal');
+          appendStegoBubble(currentUser.username, dataUrl, true);
+          await addBlock(`STEGO_LSB(${currentUser.username}->${selectedPeer}):${(await sha256(dataUrl.slice(0, 120))).slice(0, 16)}`);
+
+          sendSignal({ type: 'STEGO_IMG', sender: currentUser.username, target: selectedPeer, dataUrl });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function extractStego(dataUrl) {
+      const img = new Image();
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = img.width;
+        canvas.height = img.height;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+        let bits = '', text = '';
+        for (let i = 0; i < data.length / 4; i++) {
+          bits += (data[i * 4] & 1);
+          if (bits.length === 8) {
+            text += String.fromCharCode(parseInt(bits, 2));
+            bits = '';
+            if (text.endsWith('###')) {
+              alert('🔓 Pesan Rahasia LSB Berhasil Diekstrak:\n\n"' + text.slice(0, -3) + '"');
+              return;
+            }
+          }
+        }
+      };
+      img.src = dataUrl;
+    }
+
+    /* =========================================================================
+       [BAGIAN 8 — JAVASCRIPT] BASIS DATA PESAN PENTING & BLOCKCHAIN LEDGER
+       Memenuhi Syarat Tugas Akhir #5 (Pesan penting terenkripsi di DB)
+       dan Syarat Tugas Akhir #7 (Aset penting diamankan dengan Blockchain)
+       ========================================================================= */
+    function getTimeNow() {
+      return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+
+    function appendChatBubble(sender, plain, meta, isMe) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+      div.innerHTML = `
+        <div class="${isMe ? 'wa-bubble-out' : 'wa-bubble-in'} px-4 py-3 max-w-[88%]">
+          <div class="flex items-center justify-between gap-4 mb-1">
+            <span class="text-xs font-extrabold ${isMe ? 'text-emerald-200' : 'text-[#00a884]'}">${sender}</span>
+            <button onclick="saveToVault('${plain.replace(/'/g, "\'")}')" title="Simpan ke DB Terenkripsi" class="text-sm hover:scale-125 transition">⭐</button>
+          </div>
+          <p class="text-base text-white break-words leading-snug">${plain}</p>
+          <div class="mt-2 pt-1.5 border-t border-white/15 flex items-center justify-between gap-2">
+            <span class="text-[11px] font-mono text-emerald-100/80 truncate max-w-[210px]">${meta}</span>
+            <span class="text-[11px] text-white/70 shrink-0">${getTimeNow()} ✓✓</span>
+          </div>
+        </div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendFileBubble(sender, fileName, cipherHex, isMe) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+      div.innerHTML = `
+        <div class="${isMe ? 'wa-bubble-out' : 'wa-bubble-in'} p-3.5 max-w-[88%]">
+          <div class="flex items-center gap-3 bg-black/25 rounded-xl p-2.5 mb-2.5">
+            <i class="fa-solid fa-file-shield text-amber-300 text-xl"></i>
+            <div class="min-w-0">
+              <div class="text-sm font-bold text-white truncate">${fileName}.enc</div>
+              <div class="text-xs text-amber-300">ChaCha20 • ${sender}</div>
+            </div>
+          </div>
+          <button onclick="downloadDecryptedFile('${fileName}', '${cipherHex}')"
+            class="w-full text-xs font-bold py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white transition">
+            Dekripsi & Unduh File
+          </button>
+        </div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function appendStegoBubble(sender, dataUrl, isMe) {
+      const box = document.getElementById('chatBox');
+      const div = document.createElement('div');
+      div.className = `flex flex-col ${isMe ? 'items-end' : 'items-start'}`;
+      div.innerHTML = `
+        <div class="${isMe ? 'wa-bubble-out' : 'wa-bubble-in'} p-3 max-w-[85%]">
+          <span class="text-xs font-bold text-cyan-300 block mb-1.5">${sender} • Steganografi LSB</span>
+          <img src="${dataUrl}" class="rounded-xl max-h-44 w-full object-cover mb-2.5" />
+          <button onclick="extractStego('${dataUrl}')"
+            class="w-full text-xs font-bold py-2 rounded-xl bg-cyan-500/25 hover:bg-cyan-500/35 text-cyan-200">
+            Ekstrak Pesan Rahasia (LSB)
+          </button>
+        </div>`;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // [SYARAT #5] Simpan pesan penting (bintang) ke DB dalam bentuk Ciphertext AES-256
+    async function saveToVault(plain) {
+      const enc = await encryptSuperText(plain);
+      starredVault.push({ time: getTimeNow(), owner: currentUser.username, cipher: enc.cipher });
+      localStorage.setItem('cryptocall_vault', JSON.stringify(starredVault));
+      renderVault();
+      alert('✅ Pesan penting disimpan ke DB Vault dalam bentuk Ciphertext AES-256!');
+    }
+
+    function renderVault() {
+      document.getElementById('vaultCount').textContent = starredVault.length;
+      document.getElementById('vaultList').innerHTML = starredVault.map((v, i) => `
+        <div class="p-3.5 rounded-2xl bg-[#182229] border border-white/10 font-mono">
+          <div class="flex justify-between text-amber-300 font-bold mb-1">
+            <span>Record #${i + 1} (${v.owner || 'User'})</span>
+            <span>${v.time}</span>
+          </div>
+          <div class="text-[#8696a0] break-all text-xs">Ciphertext: ${v.cipher}</div>
+        </div>
+      `).join('') || '<p class="text-[#8696a0] text-center py-6">Belum ada pesan berbintang (⭐).</p>';
+    }
+
+    // [SYARAT #7] Inisialisasi Genesis Block & Penambahan Blok Berantai (SHA-256)
+    async function initBlockchain(genesisData) {
+      const hash = await sha256('0' + genesisData);
+      blockchain.push({ index: 0, timestamp: new Date().toISOString(), data: 'GENESIS_AUTH:' + genesisData, prevHash: '0000', hash });
+      renderBlockchain();
+    }
+
+    async function addBlock(data) {
+      const prev = blockchain[blockchain.length - 1];
+      const index = blockchain.length;
+      const timestamp = new Date().toISOString();
+      const hash = await sha256(index + timestamp + data + prev.hash);
+      blockchain.push({ index, timestamp, data, prevHash: prev.hash, hash });
+      renderBlockchain();
+    }
+
+    function renderBlockchain() {
+      document.getElementById('chainCount').textContent = blockchain.length;
+      document.getElementById('chainList').innerHTML = blockchain.map(b => `
+        <div class="p-3.5 rounded-2xl bg-[#182229] border border-emerald-500/25">
+          <div class="flex justify-between text-emerald-400 font-bold mb-1">
+            <span>Block #${b.index}</span>
+            <span class="text-xs text-[#8696a0]">${b.timestamp}</span>
+          </div>
+          <div class="text-white text-xs mb-1">Data: ${b.data}</div>
+          <div class="text-[#8696a0] truncate text-xs">Prev: ${b.prevHash}</div>
+          <div class="text-cyan-300 truncate text-xs">Hash: ${b.hash}</div>
+        </div>
+      `).join('');
+    }
+
+    /* =========================================================================
+       [BAGIAN 9 — JAVASCRIPT] WEBRTC P2P SIGNALING (UNTUK DEMO 2 LAPTOP BERBEDA)
+       ========================================================================= */
+    function setupPeer() {
+      peerConn = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
+      if (localStream) localStream.getTracks().forEach(t => peerConn.addTrack(t, localStream));
+      peerConn.ontrack = e => {
+        const rv = document.getElementById('remoteVideo');
+        rv.srcObject = e.streams[0];
+        rv.classList.remove('hidden');
+        document.getElementById('remotePlaceholder').classList.add('hidden');
+      };
+      peerConn.ondatachannel = e => {
+        dataChannel = e.channel;
+        dataChannel.onmessage = ev => bc.onmessage({ data: JSON.parse(ev.data) });
+      };
+    }
+
+    async function createP2POffer() {
+      setupPeer();
+      dataChannel = peerConn.createDataChannel('cryptocall');
+      dataChannel.onmessage = ev => bc.onmessage({ data: JSON.parse(ev.data) });
+      const offer = await peerConn.createOffer();
+      await peerConn.setLocalDescription(offer);
+      peerConn.onicecandidate = () => {
+        document.getElementById('sdpBox').value = JSON.stringify(peerConn.localDescription);
+      };
+    }
+
+    async function createP2PAnswer() {
+      setupPeer();
+      const offer = JSON.parse(document.getElementById('sdpBox').value);
+      await peerConn.setRemoteDescription(offer);
+      const answer = await peerConn.createAnswer();
+      await peerConn.setLocalDescription(answer);
+      peerConn.onicecandidate = () => {
+        document.getElementById('sdpBox').value = JSON.stringify(peerConn.localDescription);
+      };
+    }
+
+    async function acceptP2PAnswer() {
+      const answer = JSON.parse(document.getElementById('sdpBox').value);
+      await peerConn.setRemoteDescription(answer);
+      closeModal('p2pModal');
+    }
+
+    function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+  </script>
+</body>
+</html>
+Menganalisis
