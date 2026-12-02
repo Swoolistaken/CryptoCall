@@ -4,10 +4,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CryptoCall v8 — WhatsApp E2EE Video Call, Zero-Mean Face Biometric & Panduan Presentasi</title>
+  <title>CryptoCall v9 — WhatsApp E2EE Video Call, Deep AI Face Recognition (128D) & Panduan Presentasi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
   <style>
     * { font-family: 'Plus Jakarta Sans', sans-serif; }
     code, pre, .font-mono { font-family: 'JetBrains Mono', monospace; }
@@ -91,7 +92,7 @@
 </head>
 <body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col select-none text-base">
 
-  
+
 
   <!-- =========================================================================
        [BAGIAN 1 — UI] GERBANG AUTENTIKASI: BIOMETRIK WAJAH WEBCAM & DONGLE FISIK
@@ -112,7 +113,7 @@
               <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">CryptoCall</h1>
               <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#00a884]/20 text-[#00a884] border border-[#00a884]/30">WA E2EE</span>
               <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                <i class="fa-solid fa-face-viewfinder mr-1"></i>Liveness + Zero-Mean Biometric
+                <i class="fa-solid fa-brain mr-1"></i>AI Face Recognition (128D)
               </span>
             </div>
             <p class="text-sm text-[#8696a0] mt-0.5">Video Call Terenkripsi • Pengenalan Wajah Anti-Occlusion & Hardware Dongle</p>
@@ -152,7 +153,7 @@
         <div class="bg-[#182229] border border-white/15 rounded-2xl p-4">
           <div class="flex items-center justify-between gap-2 mb-2.5">
             <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">
-              <i class="fa-solid fa-camera mr-1.5"></i> Pendaftaran Biometrik Wajah (Anti-Covered Camera)
+              <i class="fa-solid fa-camera mr-1.5"></i> Pendaftaran Biometrik Wajah AI (128D Embedding)
             </span>
             <div class="flex items-center gap-2">
               <button type="button" onclick="initAuthCamera(true)" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30">
@@ -242,7 +243,7 @@
               <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-2">
                   <i class="fa-solid fa-face-viewfinder text-cyan-400"></i>
-                  <span class="text-sm font-bold text-white">4. Scan Wajah (≥92%)</span>
+                  <span class="text-sm font-bold text-white">4. Scan Wajah AI (128D)</span>
                 </div>
                 <span id="bioBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/25">Belum Scan</span>
               </div>
@@ -297,7 +298,7 @@
     </div>
 
     <div class="flex items-center gap-2.5">
-     
+      
       <button onclick="openModal('p2pModal')"
         class="px-3.5 py-2.5 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs sm:text-sm font-bold text-cyan-300 transition flex items-center gap-2">
         <i class="fa-solid fa-tower-broadcast"></i>
@@ -475,7 +476,7 @@
           <p class="text-[#e9edef] italic mb-2">"Pada tahap pendaftaran, sistem meminta tiga komponen keamanan:"</p>
           <ul class="list-disc pl-5 space-y-1 text-[#e9edef] italic">
             <li>"Kredensial akun berupa Username dan Password yang langsung di-hash menggunakan algoritma <strong>SHA-256 yang dikombinasikan dengan Random Salt</strong> sehingga password asli tidak pernah tersimpan."</li>
-            <li>"Pendaftaran <strong>Biometrik Wajah</strong> melalui webcam standar. Sistem melakukan pengecekan kontras (*Liveness Variance Check*) untuk memastikan kamera tidak tertutup, lalu mengekstrak area tengah wajah menjadi <strong>vektor fitur luminance 64-dimensi yang dinormalisasi rata-ratanya (Zero-Mean)</strong> serta menghasilkan <strong>Face Hash SHA-256</strong>."</li>
+            <li>"Pendaftaran <strong>Biometrik Wajah berbasis Deep Learning (face-api.js)</strong> melalui webcam standar. Jaringan saraf tiruan mendeteksi 68 titik landmark wajah dan mengekstraknya menjadi <strong>128-dimensi Deep Face Descriptor (Embedding)</strong> beserta <strong>Face Hash SHA-256</strong> yang tidak terpengaruh perubahan lampu maupun latar belakang."</li>
             <li>"Pencetakan <strong>Hardware Dongle fisik</strong> berekstensi <code>.dongle</code> yang berisi Serial Number unik, Hardware Secret 256-bit, dan Digital Signature. File ini disimpan di flashdisk fisik dan wajib dicolokkan setiap kali pengguna ingin login."</li>
           </ul>
         </div>
@@ -484,7 +485,7 @@
           <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">3. Tahap 2: Autentikasi Masuk (Login) Multi-Faktor Anti-Occlusion</div>
           <p class="text-xs text-[#8696a0] mb-2">(Sambil berpindah ke tab <strong>2. Masuk (Login)</strong>, mengunggah file <code>.dongle</code>, lalu klik <strong>Verifikasi Wajah Sekarang</strong>)</p>
           <p class="text-[#e9edef] italic">
-            "Untuk masuk ke dalam aplikasi, sistem menerapkan prinsip <strong>Multi-Factor Authentication (MFA)</strong>. Pertama, sistem memvalidasi tanda tangan digital pada file <code>.dongle</code>. Kedua, sistem memindai wajah secara real-time lewat webcam dengan dua lapisan verifikasi: <strong>Deteksi Kamera Tertutup (Liveness Contrast Check)</strong> agar kamera yang ditutup jari atau benda gelap langsung ditolak, serta perhitungan kemiripan wajah menggunakan <strong>Zero-Mean Cosine Similarity (Pearson Correlation)</strong> dengan ambang batas ketat minimal <strong>92%</strong> sebelum membuka kunci sesi <strong>AES-256-GCM</strong>."
+            "Untuk masuk ke dalam aplikasi, sistem menerapkan prinsip <strong>Multi-Factor Authentication (MFA)</strong>. Pertama, sistem memvalidasi tanda tangan digital pada file <code>.dongle</code>. Kedua, sistem mendeteksi keberadaan wajah secara real-time menggunakan <strong>TinyFaceDetector + FaceLandmark68</strong>—sehingga jika kamera tertutup jari atau tidak ada wajah manusia langsung ditolak—lalu menghitung jarak kemiripan vektor <strong>128-dimensi (Euclidean Distance & Cosine Similarity)</strong> dengan ambang batas ketat sebelum membuka kunci sesi <strong>AES-256-GCM</strong>."
           </p>
         </div>
 
@@ -617,9 +618,7 @@
     let sessionAesKey = null;
     let localStream = null;
     let authCamStream = null;
-    let peerConn = null;
-    let dataChannel = null;
-    let callTimerInterval = null;
+    let faceModelsLoaded = false;
 
     const bc = new BroadcastChannel('cryptocall_multiuser_network');
     const blockchain = [];
@@ -628,7 +627,31 @@
     const registeredAccounts = JSON.parse(localStorage.getItem('cryptocall_accounts') || '{}');
 
     renderSavedAccountsChips();
-    initAuthCamera();
+    window.addEventListener('DOMContentLoaded', () => {
+      initAuthCamera();
+      loadFaceApiModels();
+    });
+
+    async function loadFaceApiModels() {
+      const st = document.getElementById('regFaceStatus');
+      try {
+        st.textContent = 'Memuat Model AI Wajah...';
+        st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+        const MODEL_URL = 'https://justadudewhohacks.github.io/face-api.js/models';
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        faceModelsLoaded = true;
+        st.textContent = 'AI Wajah 128D Siap ✓';
+        st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+      } catch (err) {
+        console.error('Gagal memuat model face-api.js:', err);
+        st.textContent = 'Gagal Muat AI (Cek Internet)';
+        st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300';
+      }
+    }
 
     async function initAuthCamera(forceRestart = false) {
       const st = document.getElementById('regFaceStatus');
@@ -650,8 +673,10 @@
         await vReg.play().catch(() => {});
         await vLog.play().catch(() => {});
         fallback.classList.add('hidden');
-        st.textContent = 'Kamera Aktif ✓';
-        st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        if (faceModelsLoaded) {
+          st.textContent = 'AI Wajah 128D Siap ✓';
+          st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        }
       } catch (err) {
         console.error('Camera error:', err);
         fallback.classList.remove('hidden');
@@ -661,75 +686,56 @@
     }
 
     /**
-     * Ekstraksi Biometrik Wajah + Liveness Variance Check (Deteksi Kamera Tertutup)
-     * 1. Mengambil crop tengah wajah (8x8 = 64 dimensi)
-     * 2. Menghitung rata-rata kecerahan (mean) dan standar deviasi kontras (stdDev)
-     * 3. Jika kamera tertutup jari/kertas/gelap (mean terlalu rendah atau stdDev terlalu polos), return error!
-     * 4. Menghasilkan vektor Zero-Mean (v_i - mean) agar kebal terhadap kecerahan rata-rata gambar polos.
+     * Ekstraksi 128-Dimensi Deep Face Descriptor menggunakan face-api.js
+     * - Otomatis menolak jika kamera tertutup / tidak ada wajah terdeteksi
+     * - Mengabaikan latar belakang & perubahan cahaya karena hanya mengekstrak struktur geometri wajah
      */
-    function extractFaceProfile(videoEl) {
+    async function extractDeepFaceDescriptor(videoEl) {
       if (!videoEl || !videoEl.videoWidth) {
         return { error: 'Kamera belum aktif atau tidak terdeteksi!' };
       }
-      const canvas = document.createElement('canvas');
-      canvas.width = 8;
-      canvas.height = 8;
-      const ctx = canvas.getContext('2d');
-      const vw = videoEl.videoWidth;
-      const vh = videoEl.videoHeight;
-      const cropSize = Math.min(vw, vh) * 0.55;
-      const sx = (vw - cropSize) / 2;
-      const sy = (vh - cropSize) / 2;
-      ctx.drawImage(videoEl, sx, sy, cropSize, cropSize, 0, 0, 8, 8);
-
-      const data = ctx.getImageData(0, 0, 8, 8).data;
-      const rawLum = [];
-      let sum = 0;
-      for (let i = 0; i < data.length; i += 4) {
-        const lum = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
-        rawLum.push(lum);
-        sum += lum;
+      if (!faceModelsLoaded || typeof faceapi === 'undefined') {
+        return { error: 'Model AI pengenalan wajah belum selesai dimuat. Pastikan laptop terhubung ke internet lalu tunggu 2-3 detik.' };
       }
 
-      const mean = sum / rawLum.length;
-      let varianceSum = 0;
-      for (let i = 0; i < rawLum.length; i++) {
-        varianceSum += Math.pow(rawLum[i] - mean, 2);
-      }
-      const stdDev = Math.sqrt(varianceSum / rawLum.length);
+      const detection = await faceapi
+        .detectSingleFace(videoEl, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.55 }))
+        .withFaceLandmarks()
+        .withFaceDescriptor();
 
-      // Anti-Occlusion / Anti-Covered Camera Check:
-      // Jika kamera ditutup jari/lakban/benda gelap: kecerahan rata-rata < 0.08 atau kontras (stdDev) < 0.045
-      if (mean < 0.08 || stdDev < 0.045) {
+      if (!detection) {
         return {
-          error: `Kamera tertutup atau terlalu gelap! (Kecerahan: ${(mean * 100).toFixed(0)}%, Kontras: ${(stdDev * 100).toFixed(1)}%). Buka penutup kamera & arahkan ke wajah.`
+          error: 'Wajah tidak terdeteksi oleh AI! Pastikan kamera tidak tertutup dan wajah menghadap jelas ke kamera.'
         };
       }
 
-      // Vektor Zero-Mean (Centered Luminance) agar gambar seragam tidak menghasilkan Cosine Similarity tinggi
-      const centeredVector = rawLum.map(v => Number((v - mean).toFixed(4)));
-      return { vector: centeredVector, mean, stdDev };
+      const descriptor = Array.from(detection.descriptor).map(v => Number(v.toFixed(6)));
+      return { vector: descriptor, score: detection.detection.score };
     }
 
     /**
-     * Zero-Mean Cosine Similarity (Pearson Correlation)
-     * Mengubah skala [-1, 1] menjadi [0, 1] untuk kecocokan fitur struktur wajah.
+     * Perhitungan Kemiripan Wajah 128D menggunakan Euclidean Distance & Similarity Score
+     * Standar face-api.js: Euclidean distance < 0.48 adalah orang yang sama (sangat ketat).
      */
-    function zeroMeanCosineSimilarity(v1, v2) {
-      if (!v1 || !v2 || v1.length !== v2.length) return 0;
-      const mean1 = v1.reduce((a, b) => a + b, 0) / v1.length;
-      const mean2 = v2.reduce((a, b) => a + b, 0) / v2.length;
-      let dot = 0, normA = 0, normB = 0;
-      for (let i = 0; i < v1.length; i++) {
-        const d1 = v1[i] - mean1;
-        const d2 = v2[i] - mean2;
-        dot += d1 * d2;
-        normA += d1 * d1;
-        normB += d2 * d2;
+    function compareDeepFaceDescriptors(v1, v2) {
+      if (!v1 || !v2 || v1.length !== 128 || v2.length !== 128) {
+        return { match: false, similarityPct: '0.0', distance: 9.99 };
       }
-      if (normA === 0 || normB === 0) return 0;
-      const cos = dot / (Math.sqrt(normA) * Math.sqrt(normB));
-      return Math.max(0, cos);
+      let sumSq = 0;
+      for (let i = 0; i < 128; i++) {
+        const diff = v1[i] - v2[i];
+        sumSq += diff * diff;
+      }
+      const distance = Math.sqrt(sumSq);
+      // Konversi Euclidean distance ke persentase kemiripan intuitif (distance 0 -> 100%, distance 0.48 -> 80%, distance 0.75 -> 45%)
+      const rawScore = Math.max(0, Math.min(1, 1 - (distance * 0.42)));
+      const similarityPct = (rawScore * 100).toFixed(1);
+      // Ambang ketat: distance harus <= 0.46 (identitas wajah sama)
+      return {
+        match: distance <= 0.46,
+        similarityPct,
+        distance: distance.toFixed(3)
+      };
     }
 
     /* =========================================================================
@@ -785,8 +791,16 @@
       const password = document.getElementById('regPassword').value.trim();
       if (!username || !password) return alert('Isi Username dan Password terlebih dahulu!');
 
+      const btnReg = document.getElementById('btnRegisterAll');
+      const origRegHtml = btnReg.innerHTML;
+      btnReg.disabled = true;
+      btnReg.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI Mengekstrak 128D Wajah...';
+
       const regVideo = document.getElementById('regFaceVideo');
-      const profile = extractFaceProfile(regVideo);
+      const profile = await extractDeepFaceDescriptor(regVideo);
+      btnReg.disabled = false;
+      btnReg.innerHTML = origRegHtml;
+
       if (profile.error) {
         return alert('❌ Pendaftaran Wajah Ditolak!\n\n' + profile.error);
       }
@@ -866,43 +880,51 @@
       reader.readAsText(file);
     }
 
-    function scanBiometric() {
+    async function scanBiometric() {
       const username = document.getElementById('loginUsername').value.trim().toLowerCase();
       const storedAcc = registeredAccounts[username];
       const refVector = (uploadedDongleData && uploadedDongleData.faceVector) || (storedAcc && storedAcc.faceVector);
 
       if (!refVector) {
-        return alert('Masukkan Username atau unggah file .dongle terlebih dahulu agar profil biometrik wajah dapat dimuat!');
+        return alert('Masukkan Username atau unggah file .dongle terlebih dahulu agar profil biometrik wajah 128D dapat dimuat!');
+      }
+
+      if (refVector.length !== 128) {
+        return alert('⚠️ File .dongle ini dibuat dengan versi lama (64D). Silakan buat ulang akun & unduh file .dongle baru dengan AI 128D!');
       }
 
       const loginVideo = document.getElementById('loginFaceVideo');
-      const liveProfile = extractFaceProfile(loginVideo);
       const badge = document.getElementById('bioBadge');
       const btn = document.getElementById('btnScanBio');
 
-      // 1. Tolak jika kamera tertutup / terlalu gelap / kontras datar
+      btn.disabled = true;
+      btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI Memindai Wajah...';
+
+      const liveProfile = await extractDeepFaceDescriptor(loginVideo);
+      btn.disabled = false;
+
       if (liveProfile.error) {
         bioVerified = false;
-        badge.textContent = 'Kamera Tertutup!';
+        btn.innerHTML = '<i class="fa-solid fa-camera"></i> Verifikasi Wajah Sekarang';
+        badge.textContent = 'Wajah Tidak Terdeteksi!';
         badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30';
         return alert('❌ Verifikasi Wajah Ditolak!\n\n' + liveProfile.error);
       }
 
-      // 2. Hitung Zero-Mean Cosine Similarity (Pearson Correlation) dengan ambang ketat >= 92%
-      const similarity = zeroMeanCosineSimilarity(refVector, liveProfile.vector);
-      const pct = (similarity * 100).toFixed(1);
+      const result = compareDeepFaceDescriptors(refVector, liveProfile.vector);
 
-      if (similarity < 0.92) {
+      if (!result.match) {
         bioVerified = false;
-        badge.textContent = `Gagal (${pct}%)`;
+        btn.innerHTML = '<i class="fa-solid fa-camera"></i> Verifikasi Wajah Ulang';
+        badge.textContent = `Wajah Beda (${result.similarityPct}%)`;
         badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30';
-        return alert(`❌ Verifikasi Wajah Gagal! Kemiripan wajah hanya ${pct}% (Minimal 92.0%). Pastikan wajah asli menghadap kamera dengan pencahayaan yang sama.`);
+        return alert(`❌ Verifikasi Wajah Ditolak!\n\nIdentitas wajah tidak cocok dengan pemilik akun (Kemiripan: ${result.similarityPct}%, Euclidean Distance: ${result.distance} > 0.46).`);
       }
 
       bioVerified = true;
-      bioFaceScore = `MATCH_${pct}%`;
-      badge.textContent = `Cocok ${pct}% ✓`;
-      btn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Wajah Terverifikasi (${pct}%)`;
+      bioFaceScore = `128D_MATCH_${result.similarityPct}%_D${result.distance}`;
+      badge.textContent = `Cocok ${result.similarityPct}% ✓`;
+      btn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Wajah Cocok (${result.similarityPct}%)`;
       badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30';
       document.getElementById('bioCard').classList.add('border-cyan-500/50');
       checkLoginReady();
@@ -980,8 +1002,8 @@
     function copyFullScript() {
       const text = `NASKAH PRESENTASI APLIKASI CRYPTOCALL
 1. Pembukaan: Assalamualaikum warahmatullahi wabarakatuh. Hari ini saya akan mendemonstrasikan aplikasi CryptoCall, platform Video Call dan obrolan privat berbasis web yang menerapkan End-to-End Encryption (E2EE) serta autentikasi multi-faktor pengenalan wajah biometrik webcam standar dan Hardware Dongle.
-2. Registrasi Akun, Ekstraksi Wajah & Dongle: Password di-hash menggunakan SHA-256 + Random Salt. Wajah dicek kontrasnya (Liveness Variance Check) lalu diekstrak menjadi vektor fitur luminance 64-dimensi Zero-Mean + Face Hash SHA-256. Sistem mencetak file fisik .dongle berisi Serial Number, Hardware Secret, dan Digital Signature.
-3. Autentikasi Masuk (Login): Sistem memvalidasi tanda tangan file .dongle lalu memindai wajah secara real-time dengan Liveness Contrast Check (menolak kamera tertutup) dan menghitung kemiripannya menggunakan Zero-Mean Cosine Similarity (minimal 92%) sebelum membuka kunci sesi AES-256-GCM.
+2. Registrasi Akun, Ekstraksi Wajah & Dongle: Password di-hash menggunakan SHA-256 + Random Salt. Wajah dideteksi oleh AI face-api.js (TinyFaceDetector + FaceLandmark68) dan diekstrak menjadi 128-dimensi Deep Face Descriptor + Face Hash SHA-256. Sistem mencetak file fisik .dongle berisi Serial Number, Hardware Secret, dan Digital Signature.
+3. Autentikasi Masuk (Login): Sistem memvalidasi tanda tangan file .dongle lalu memindai wajah secara real-time dengan AI Face Recognition (menolak kamera tertutup/wajah berbeda) dan menghitung Euclidean Distance vektor 128-dimensi (<= 0.46) sebelum membuka kunci sesi AES-256-GCM.
 4. Video Call 2-Pengguna (WebRTC): Kamera otomatis beralih ke panggung Video Call WebRTC. Pengguna memilih lawan bicara online di panel kiri dan menekan Call.
 5. Tiga Lapisan Kriptografi Obrolan: (a) Pesan Teks: Super Enkripsi Vigenere Cipher + AES-256-GCM; (b) Pesan File: ChaCha20 Stream Cipher (.enc); (c) Pesan Gambar: Steganografi LSB RGB.
 6. Audit Keamanan (DB Vault & Blockchain): Pesan penting berbintang disimpan ke DB Vault dalam bentuk ciphertext AES-256, dan seluruh aktivitas dicatat ke Blockchain Ledger yang terhubung melalui Hash SHA-256 blok sebelumnya. Terima kasih, wassalamualaikum warahmatullahi wabarakatuh.`;
