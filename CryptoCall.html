@@ -4,7 +4,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CryptoCall v5 — WhatsApp E2EE Video Call & Biometrik Webcam Face Scan</title>
+  <title>CryptoCall v8 — WhatsApp E2EE Video Call, Zero-Mean Face Biometric & Panduan Presentasi</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
@@ -27,14 +27,14 @@
     }
 
     .glass-panel {
-      background: rgba(17, 27, 33, 0.88);
+      background: rgba(17, 27, 33, 0.9);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
       border: 1px solid rgba(255, 255, 255, 0.1);
     }
 
     .glass-pill {
-      background: rgba(32, 44, 51, 0.9);
+      background: rgba(32, 44, 51, 0.92);
       backdrop-filter: blur(14px);
       border: 1px solid rgba(255, 255, 255, 0.12);
     }
@@ -91,12 +91,10 @@
 </head>
 <body class="min-h-screen lg:h-screen lg:overflow-hidden flex flex-col select-none text-base">
 
+  
+
   <!-- =========================================================================
        [BAGIAN 1 — UI] GERBANG AUTENTIKASI: BIOMETRIK WAJAH WEBCAM & DONGLE FISIK
-       Memenuhi Syarat Tugas Akhir #1 & #2:
-       - Login Biometrik Pengenalan Wajah (Webcam Standar + Ekstraksi Vektor Piksel & Cosine Similarity)
-       - Wajib menggunakan Hardware Dongle fisik (.dongle)
-       - Login menggunakan algoritma kriptografi (SHA-256 + Salt & AES-256-GCM)
        ========================================================================= -->
   <div id="authScreen" class="fixed inset-0 z-50 bg-[#070d11]/95 backdrop-blur-xl flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
     <div class="max-w-2xl w-full glass-panel rounded-3xl p-6 sm:p-9 shadow-[0_30px_80px_rgba(0,0,0,0.85)] relative overflow-hidden my-auto">
@@ -114,15 +112,15 @@
               <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">CryptoCall</h1>
               <span class="text-xs font-bold uppercase tracking-wider px-2.5 py-1 rounded-full bg-[#00a884]/20 text-[#00a884] border border-[#00a884]/30">WA E2EE</span>
               <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-cyan-500/15 text-cyan-300 border border-cyan-500/30">
-                <i class="fa-solid fa-face-viewfinder mr-1"></i>Webcam Face Biometric
+                <i class="fa-solid fa-face-viewfinder mr-1"></i>Liveness + Zero-Mean Biometric
               </span>
             </div>
-            <p class="text-sm text-[#8696a0] mt-0.5">Video Call Terenkripsi • Pengenalan Wajah Webcam & Hardware Dongle</p>
+            <p class="text-sm text-[#8696a0] mt-0.5">Video Call Terenkripsi • Pengenalan Wajah Anti-Occlusion & Hardware Dongle</p>
           </div>
         </div>
       </div>
 
-      <!-- Navigasi Tab: Buat Akun & Dongle vs Masuk (Login) -->
+      <!-- Navigasi Tab -->
       <div class="grid grid-cols-2 gap-2 p-1.5 bg-[#182229] rounded-2xl border border-white/10 mb-6">
         <button type="button" id="tabRegisterBtn" onclick="switchAuthTab('register')"
           class="py-3.5 px-4 rounded-xl bg-[#00a884] text-[#070d11] font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2 shadow-md">
@@ -134,7 +132,7 @@
         </button>
       </div>
 
-      <!-- [SUB-BAGIAN 1A] FORM REGISTRASI AKUN, REKAM WAJAH WEBCAM & CETAK DONGLE -->
+      <!-- [SUB-BAGIAN 1A] FORM REGISTRASI AKUN -->
       <div id="registerPane" class="space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -152,16 +150,20 @@
 
         <!-- Kamera Pendaftaran Biometrik Wajah -->
         <div class="bg-[#182229] border border-white/15 rounded-2xl p-4">
-          <div class="flex items-center justify-between mb-2.5">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
             <span class="text-xs font-bold uppercase tracking-wider text-cyan-300">
-              <i class="fa-solid fa-camera mr-1.5"></i> Pendaftaran Biometrik Wajah (Webcam Standar)
+              <i class="fa-solid fa-camera mr-1.5"></i> Pendaftaran Biometrik Wajah (Anti-Covered Camera)
             </span>
-            <span id="regFaceStatus" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Menunggu Kamera</span>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="initAuthCamera(true)" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-cyan-500/20 hover:bg-cyan-500/30 text-cyan-300 border border-cyan-500/30">
+                <i class="fa-solid fa-rotate mr-1"></i>Refresh Kamera
+              </button>
+              <span id="regFaceStatus" class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300">Menunggu Kamera</span>
+            </div>
           </div>
 
           <div class="relative w-full h-44 sm:h-48 rounded-xl overflow-hidden bg-black border border-white/10 flex items-center justify-center">
             <video id="regFaceVideo" autoplay muted playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
-            <!-- Bingkai Target Wajah -->
             <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
               <div class="w-32 h-36 rounded-3xl border-2 border-dashed border-cyan-400/80 relative">
                 <div class="face-scan-laser"></div>
@@ -169,7 +171,7 @@
             </div>
             <div id="regCamFallbackMsg" class="hidden absolute inset-0 bg-[#111b21]/95 flex flex-col items-center justify-center text-center p-4">
               <i class="fa-solid fa-video-slash text-2xl text-amber-400 mb-2"></i>
-              <p class="text-xs text-[#8696a0]">Webcam tidak terdeteksi / sedang dipakai tab lain.<br>Sistem akan memakai vektor biometrik cadangan.</p>
+              <p class="text-xs text-[#8696a0]">Webcam tidak terdeteksi / sedang dipakai tab lain.<br>Pastikan izin kamera diaktifkan di browser.</p>
             </div>
           </div>
         </div>
@@ -179,7 +181,7 @@
           <i class="fa-solid fa-face-viewfinder text-lg"></i> Rekam Wajah & Unduh File (.dongle)
         </button>
 
-        <!-- Notifikasi Berhasil Generate Dongle & Biometrik Wajah -->
+        <!-- Notifikasi Berhasil -->
         <div id="regResultBox" class="hidden p-4 rounded-2xl bg-emerald-500/10 border border-emerald-500/40 text-sm space-y-2.5">
           <div class="flex items-center justify-between flex-wrap gap-2">
             <span class="text-emerald-400 font-extrabold text-base"><i class="fa-solid fa-circle-check mr-1.5"></i> Wajah & Dongle Berhasil Didaftarkan!</span>
@@ -194,14 +196,14 @@
           </button>
         </div>
 
-        <!-- Daftar Akun yang Sudah Terdaftar di Browser Ini -->
+        <!-- Daftar Akun Terdaftar -->
         <div id="savedAccountsWrapper" class="hidden pt-2 border-t border-white/10">
           <div class="text-xs font-bold uppercase tracking-wider text-[#8696a0] mb-2">Akun Terdaftar di Perangkat Ini:</div>
           <div id="savedAccountsChips" class="flex flex-wrap gap-2"></div>
         </div>
       </div>
 
-      <!-- [SUB-BAGIAN 1B] FORM LOGIN (WAJIB UNGGAH FILE .DONGLE + PEMINDAIAN WAJAH WEBCAM) -->
+      <!-- [SUB-BAGIAN 1B] FORM LOGIN -->
       <div id="loginPane" class="hidden space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
@@ -218,7 +220,6 @@
 
         <!-- Upload File Dongle + Kamera Verifikasi Wajah -->
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <!-- Input File Dongle Fisik -->
           <div id="dongleCard" class="bg-[#182229] border border-white/15 rounded-2xl p-4 flex flex-col justify-between transition-all">
             <div>
               <div class="flex items-center justify-between mb-3">
@@ -236,13 +237,12 @@
             </label>
           </div>
 
-          <!-- Scan Biometrik Wajah Webcam -->
           <div id="bioCard" class="bg-[#182229] border border-white/15 rounded-2xl p-4 flex flex-col justify-between transition-all">
             <div>
               <div class="flex items-center justify-between mb-2">
                 <div class="flex items-center gap-2">
                   <i class="fa-solid fa-face-viewfinder text-cyan-400"></i>
-                  <span class="text-sm font-bold text-white">4. Scan Wajah</span>
+                  <span class="text-sm font-bold text-white">4. Scan Wajah (≥92%)</span>
                 </div>
                 <span id="bioBadge" class="text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/15 text-red-400 border border-red-500/25">Belum Scan</span>
               </div>
@@ -263,7 +263,6 @@
 
         <p id="loginErrorMsg" class="hidden text-sm font-medium text-red-300 bg-red-500/15 border border-red-500/30 rounded-2xl px-4 py-3"></p>
 
-        <!-- Tombol Masuk terkunci (disabled) sampai Dongle & Wajah Cocok -->
         <button id="btnUnlock" onclick="verifyAndLogin()" disabled
           class="w-full py-4 rounded-2xl bg-[#202c33] text-[#8696a0] font-extrabold text-base transition-all cursor-not-allowed flex items-center justify-center gap-2.5">
           <i class="fa-solid fa-lock"></i> Masukkan File Dongle & Verifikasi Wajah Dahulu
@@ -298,6 +297,7 @@
     </div>
 
     <div class="flex items-center gap-2.5">
+     
       <button onclick="openModal('p2pModal')"
         class="px-3.5 py-2.5 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs sm:text-sm font-bold text-cyan-300 transition flex items-center gap-2">
         <i class="fa-solid fa-tower-broadcast"></i>
@@ -323,11 +323,9 @@
   </header>
 
   <!-- =========================================================================
-       [BAGIAN 3 — UI] AREA UTAMA 3-KOLOM (KONTAK + VIDEO CALL + CHAT KRIPTOGRAFI)
+       [BAGIAN 3 — UI] AREA UTAMA 3-KOLOM
        ========================================================================= -->
   <main class="flex-1 flex flex-col lg:flex-row overflow-hidden">
-
-    <!-- [KOLOM 1] DAFTAR KONTAK / PILIH AKUN TUJUAN CALL -->
     <aside class="w-full lg:w-80 bg-[#111b21] border-b lg:border-b-0 lg:border-r border-white/10 flex flex-col shrink-0 max-h-56 lg:max-h-full">
       <div class="px-4 py-3.5 bg-[#182229] border-b border-white/10 flex items-center justify-between">
         <span class="text-sm font-extrabold text-white"><i class="fa-solid fa-address-book text-[#00a884] mr-2"></i>Pilih Akun Tujuan Call</span>
@@ -347,15 +345,12 @@
       <div id="contactList" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
     </aside>
 
-    <!-- [KOLOM 2] PANGGUNG VIDEO CALL ALA WHATSAPP (WEBRTC) -->
     <section class="flex-1 relative p-4 sm:p-5 flex items-center justify-center overflow-hidden min-h-[340px]">
       <div class="relative w-full h-full rounded-3xl overflow-hidden bg-[#111b21] border border-white/10 shadow-[0_20px_50px_rgba(0,0,0,0.65)] flex items-center justify-center">
         <div class="absolute inset-0 bg-[radial-gradient(circle_at_center,rgba(0,168,132,0.14)_0%,transparent_70%)] pointer-events-none"></div>
 
-        <!-- Stream Video Lawan Bicara -->
         <video id="remoteVideo" autoplay playsinline class="w-full h-full object-cover hidden"></video>
 
-        <!-- Tampilan Status Panggilan -->
         <div id="remotePlaceholder" class="text-center z-10 px-6">
           <div class="relative w-28 h-28 sm:w-32 sm:h-32 mx-auto mb-5 flex items-center justify-center ring-pulse">
             <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-gradient-to-b from-[#2a3942] to-[#182229] border-2 border-[#00a884]/70 flex items-center justify-center text-4xl sm:text-5xl text-[#00a884] shadow-2xl">
@@ -377,7 +372,6 @@
           <span id="stageTopBadge">E2EE Video Call Siap</span>
         </div>
 
-        <!-- Picture-in-Picture Kamera Lokal -->
         <div class="absolute bottom-24 right-5 z-20 w-36 sm:w-48 aspect-[3/4] sm:aspect-video rounded-2xl overflow-hidden bg-[#182229] border-2 border-[#00a884]/80 shadow-2xl">
           <video id="localVideo" autoplay muted playsinline class="w-full h-full object-cover scale-x-[-1]"></video>
           <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/45 to-transparent p-2 flex items-center justify-between">
@@ -386,7 +380,6 @@
           </div>
         </div>
 
-        <!-- Bar Kontrol Panggilan WhatsApp -->
         <div class="absolute bottom-5 left-1/2 -translate-x-1/2 z-20 glass-pill px-5 py-3 rounded-full flex items-center gap-4 shadow-[0_12px_35px_rgba(0,0,0,0.65)]">
           <button onclick="toggleCam()" id="btnCam" title="Kamera"
             class="w-12 h-12 sm:w-13 sm:h-13 rounded-full bg-[#2a3942] hover:bg-[#374852] text-white flex items-center justify-center text-base sm:text-lg transition active:scale-95">
@@ -408,7 +401,6 @@
       </div>
     </section>
 
-    <!-- [KOLOM 3] PANEL OBROLAN KRIPTOGRAFI -->
     <aside class="w-full lg:w-[440px] bg-[#111b21] border-t lg:border-t-0 lg:border-l border-white/10 flex flex-col h-[50vh] lg:h-full z-10">
       <div class="px-4 py-3.5 bg-[#182229] border-b border-white/10 flex items-center justify-between">
         <div class="flex items-center gap-2">
@@ -427,7 +419,6 @@
         </div>
       </div>
 
-      <!-- Tombol Kirim File (ChaCha20) & Gambar Steganografi (LSB) -->
       <div class="px-4 py-2.5 bg-[#182229] border-t border-white/10 grid grid-cols-2 gap-2.5">
         <label class="cursor-pointer py-2.5 px-3 rounded-xl bg-[#202c33] hover:bg-[#2a3942] border border-white/10 text-xs sm:text-sm font-bold text-amber-300 flex items-center justify-center gap-2 transition">
           <i class="fa-solid fa-file-shield"></i>
@@ -441,7 +432,6 @@
         </button>
       </div>
 
-      <!-- Input Kirim Pesan Teks Super Enkripsi -->
       <form onsubmit="sendSuperEncryptedText(event)" class="p-3.5 bg-[#111b21] flex items-center gap-2.5">
         <input id="chatInput" type="text" placeholder="Ketik pesan rahasia ke akun tujuan..."
           class="flex-1 bg-[#202c33] border border-white/15 rounded-full px-4 py-3 text-sm sm:text-base text-white placeholder-[#8696a0] focus:outline-none focus:border-[#00a884]" />
@@ -454,6 +444,87 @@
   </main>
 
   <!-- ==================== MODAL-MODAL POPUP ==================== -->
+  <div id="scriptModal" class="hidden fixed inset-0 z-[70] bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="glass-panel rounded-3xl max-w-3xl w-full p-6 sm:p-8 max-h-[88vh] flex flex-col shadow-2xl border border-indigo-400/40">
+      <div class="flex justify-between items-center pb-4 border-b border-white/10">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-lg">
+            <i class="fa-solid fa-microphone-lines"></i>
+          </div>
+          <div>
+            <h3 class="font-extrabold text-white text-base sm:text-lg">Naskah / Script Panduan Presentasi Demo</h3>
+            <p class="text-xs text-[#8696a0]">Dilengkapi penjelasan Liveness Variance Check & Zero-Mean Cosine Similarity</p>
+          </div>
+        </div>
+        <button onclick="closeModal('scriptModal')" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/15 text-[#8696a0] hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="flex-1 overflow-y-auto py-4 space-y-4 text-sm leading-relaxed pr-1">
+        <div class="p-4 rounded-2xl bg-[#182229] border border-white/10">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-[#00a884] mb-1.5">1. Pembukaan & Konsep Utama Aplikasi</div>
+          <p class="text-[#e9edef] italic">
+            "Assalamualaikum warahmatullahi wabarakatuh. Hari ini saya akan mendemonstrasikan aplikasi <strong>CryptoCall</strong>, yaitu platform Video Call dan obrolan privat berbasis web yang menerapkan konsep End-to-End Encryption (E2EE) serta autentikasi multi-faktor yang menggabungkan pengenalan wajah biometrik melalui webcam standar dan kunci perangkat keras berupa Hardware Dongle."
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#182229] border border-white/10">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-cyan-300 mb-1.5">2. Tahap 1: Registrasi Akun, Ekstraksi Wajah & Pembuatan Dongle</div>
+          <p class="text-xs text-[#8696a0] mb-2">(Sambil membuka tab <strong>1. Buat Akun & Dongle</strong> dan mengisi Username & Password)</p>
+          <p class="text-[#e9edef] italic mb-2">"Pada tahap pendaftaran, sistem meminta tiga komponen keamanan:"</p>
+          <ul class="list-disc pl-5 space-y-1 text-[#e9edef] italic">
+            <li>"Kredensial akun berupa Username dan Password yang langsung di-hash menggunakan algoritma <strong>SHA-256 yang dikombinasikan dengan Random Salt</strong> sehingga password asli tidak pernah tersimpan."</li>
+            <li>"Pendaftaran <strong>Biometrik Wajah</strong> melalui webcam standar. Sistem melakukan pengecekan kontras (*Liveness Variance Check*) untuk memastikan kamera tidak tertutup, lalu mengekstrak area tengah wajah menjadi <strong>vektor fitur luminance 64-dimensi yang dinormalisasi rata-ratanya (Zero-Mean)</strong> serta menghasilkan <strong>Face Hash SHA-256</strong>."</li>
+            <li>"Pencetakan <strong>Hardware Dongle fisik</strong> berekstensi <code>.dongle</code> yang berisi Serial Number unik, Hardware Secret 256-bit, dan Digital Signature. File ini disimpan di flashdisk fisik dan wajib dicolokkan setiap kali pengguna ingin login."</li>
+          </ul>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#182229] border border-white/10">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-amber-300 mb-1.5">3. Tahap 2: Autentikasi Masuk (Login) Multi-Faktor Anti-Occlusion</div>
+          <p class="text-xs text-[#8696a0] mb-2">(Sambil berpindah ke tab <strong>2. Masuk (Login)</strong>, mengunggah file <code>.dongle</code>, lalu klik <strong>Verifikasi Wajah Sekarang</strong>)</p>
+          <p class="text-[#e9edef] italic">
+            "Untuk masuk ke dalam aplikasi, sistem menerapkan prinsip <strong>Multi-Factor Authentication (MFA)</strong>. Pertama, sistem memvalidasi tanda tangan digital pada file <code>.dongle</code>. Kedua, sistem memindai wajah secara real-time lewat webcam dengan dua lapisan verifikasi: <strong>Deteksi Kamera Tertutup (Liveness Contrast Check)</strong> agar kamera yang ditutup jari atau benda gelap langsung ditolak, serta perhitungan kemiripan wajah menggunakan <strong>Zero-Mean Cosine Similarity (Pearson Correlation)</strong> dengan ambang batas ketat minimal <strong>92%</strong> sebelum membuka kunci sesi <strong>AES-256-GCM</strong>."
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#182229] border border-white/10">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-emerald-300 mb-1.5">4. Tahap 3: Demo 2-Pengguna & Panggilan Video (WebRTC)</div>
+          <p class="text-[#e9edef] italic">
+            "Setelah berhasil masuk, kamera autentikasi otomatis dialihkan ke panggung utama Video Call berbasis <strong>WebRTC</strong>. Di panel kiri terdapat daftar pengguna yang aktif beserta nomor seri dongle masing-masing. Saat saya menekan tombol <strong>Call</strong> ke akun kedua, sinyal panggilan terenkripsi dikirimkan dan penerima dapat langsung mengangkat panggilan secara real-time."
+          </p>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#182229] border border-white/10">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-purple-300 mb-1.5">5. Tahap 4: Tiga Mekanisme Enkripsi Komunikasi (Teks, File, Gambar)</div>
+          <ul class="list-disc pl-5 space-y-1 text-[#e9edef] italic">
+            <li>"<strong>Super Enkripsi Pesan Teks (Vigenère + AES-256-GCM):</strong> Pesan diacak dengan algoritma klasik Vigenère Cipher terlebih dahulu, lalu hasilnya dienkripsi kembali dengan algoritma modern <strong>AES-256-GCM</strong> menggunakan IV acak."</li>
+            <li>"<strong>Enkripsi Berkas / File (ChaCha20 Stream Cipher):</strong> Setiap byte file dienkripsi menggunakan aliran kunci <strong>ChaCha20</strong> sehingga terkirim sebagai ciphertext <code>.enc</code> dan hanya bisa didekripsi saat diunduh penerima."</li>
+            <li>"<strong>Steganografi Gambar (LSB RGB):</strong> Sistem memodifikasi <strong>Least Significant Bit (LSB)</strong> pada saluran piksel merah gambar sehingga secara visual tampak normal, namun pesan rahasia di dalamnya dapat diekstrak kembali oleh penerima."</li>
+          </ul>
+        </div>
+
+        <div class="p-4 rounded-2xl bg-[#182229] border border-white/10">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-rose-300 mb-1.5">6. Tahap 5: Audit Keamanan (DB Vault & Blockchain Ledger) & Penutup</div>
+          <p class="text-[#e9edef] italic">
+            "Pesan penting yang ditandai bintang (⭐) disimpan ke <strong>DB Vault</strong> dalam bentuk ciphertext AES-256. Seluruh aktivitas kritis dicatat ke dalam <strong>Blockchain Ledger</strong> yang saling terhubung melalui Hash SHA-256 blok sebelumnya (<code>Prev Hash</code>) sehingga riwayat tidak dapat dimanipulasi. Sekian demonstrasi sistem <strong>CryptoCall</strong>, terima kasih, wassalamualaikum warahmatullahi wabarakatuh."
+          </p>
+        </div>
+      </div>
+
+      <div class="pt-4 border-t border-white/10 flex justify-end gap-3">
+        <button onclick="copyFullScript()" id="btnCopyScript"
+          class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-bold flex items-center gap-2 transition">
+          <i class="fa-solid fa-copy"></i> Salin Semua Naskah
+        </button>
+        <button onclick="closeModal('scriptModal')"
+          class="px-5 py-2.5 rounded-xl bg-[#202c33] hover:bg-[#2a3942] text-white text-xs sm:text-sm font-bold">
+          Tutup
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal Panggilan Masuk -->
   <div id="incomingCallModal" class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
     <div class="glass-panel rounded-3xl max-w-md w-full p-7 text-center shadow-2xl border border-[#00a884]/50">
@@ -559,31 +630,51 @@
     renderSavedAccountsChips();
     initAuthCamera();
 
-    // Menyalakan webcam standar untuk pendaftaran & pemindaian wajah biometrik
-    async function initAuthCamera() {
+    async function initAuthCamera(forceRestart = false) {
+      const st = document.getElementById('regFaceStatus');
+      const fallback = document.getElementById('regCamFallbackMsg');
       try {
-        authCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user', width: 320, height: 240 }, audio: false });
-        document.getElementById('regFaceVideo').srcObject = authCamStream;
-        document.getElementById('loginFaceVideo').srcObject = authCamStream;
-        const st = document.getElementById('regFaceStatus');
-        st.textContent = 'Kamera Siap • Posisikan Wajah';
+        if (forceRestart && authCamStream) {
+          authCamStream.getTracks().forEach(t => t.stop());
+          authCamStream = null;
+        }
+        try {
+          authCamStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+        } catch (e1) {
+          authCamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+        }
+        const vReg = document.getElementById('regFaceVideo');
+        const vLog = document.getElementById('loginFaceVideo');
+        vReg.srcObject = authCamStream;
+        vLog.srcObject = authCamStream;
+        await vReg.play().catch(() => {});
+        await vLog.play().catch(() => {});
+        fallback.classList.add('hidden');
+        st.textContent = 'Kamera Aktif ✓';
         st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
       } catch (err) {
-        document.getElementById('regCamFallbackMsg').classList.remove('hidden');
-        const st = document.getElementById('regFaceStatus');
-        st.textContent = 'Kamera Tidak Tersedia';
+        console.error('Camera error:', err);
+        fallback.classList.remove('hidden');
+        st.textContent = 'Kamera Gagal (' + (err.name || 'Blocked') + ')';
         st.className = 'text-xs font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300';
       }
     }
 
-    // Ekstraksi Vektor Biometrik Wajah (64-dimensi Luminance & Kontras Area Tengah Wajah)
-    function extractFaceEmbedding(videoEl) {
-      if (!videoEl || !videoEl.videoWidth) return null;
+    /**
+     * Ekstraksi Biometrik Wajah + Liveness Variance Check (Deteksi Kamera Tertutup)
+     * 1. Mengambil crop tengah wajah (8x8 = 64 dimensi)
+     * 2. Menghitung rata-rata kecerahan (mean) dan standar deviasi kontras (stdDev)
+     * 3. Jika kamera tertutup jari/kertas/gelap (mean terlalu rendah atau stdDev terlalu polos), return error!
+     * 4. Menghasilkan vektor Zero-Mean (v_i - mean) agar kebal terhadap kecerahan rata-rata gambar polos.
+     */
+    function extractFaceProfile(videoEl) {
+      if (!videoEl || !videoEl.videoWidth) {
+        return { error: 'Kamera belum aktif atau tidak terdeteksi!' };
+      }
       const canvas = document.createElement('canvas');
       canvas.width = 8;
       canvas.height = 8;
       const ctx = canvas.getContext('2d');
-      // Crop area tengah frame (tempat wajah berada di dalam kotak target)
       const vw = videoEl.videoWidth;
       const vh = videoEl.videoHeight;
       const cropSize = Math.min(vw, vh) * 0.55;
@@ -592,31 +683,57 @@
       ctx.drawImage(videoEl, sx, sy, cropSize, cropSize, 0, 0, 8, 8);
 
       const data = ctx.getImageData(0, 0, 8, 8).data;
-      const vec = [];
+      const rawLum = [];
+      let sum = 0;
       for (let i = 0; i < data.length; i += 4) {
-        // Luminance grayscale (Y = 0.299R + 0.587G + 0.114B)
         const lum = (0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]) / 255;
-        vec.push(Number(lum.toFixed(4)));
+        rawLum.push(lum);
+        sum += lum;
       }
-      return vec;
+
+      const mean = sum / rawLum.length;
+      let varianceSum = 0;
+      for (let i = 0; i < rawLum.length; i++) {
+        varianceSum += Math.pow(rawLum[i] - mean, 2);
+      }
+      const stdDev = Math.sqrt(varianceSum / rawLum.length);
+
+      // Anti-Occlusion / Anti-Covered Camera Check:
+      // Jika kamera ditutup jari/lakban/benda gelap: kecerahan rata-rata < 0.08 atau kontras (stdDev) < 0.045
+      if (mean < 0.08 || stdDev < 0.045) {
+        return {
+          error: `Kamera tertutup atau terlalu gelap! (Kecerahan: ${(mean * 100).toFixed(0)}%, Kontras: ${(stdDev * 100).toFixed(1)}%). Buka penutup kamera & arahkan ke wajah.`
+        };
+      }
+
+      // Vektor Zero-Mean (Centered Luminance) agar gambar seragam tidak menghasilkan Cosine Similarity tinggi
+      const centeredVector = rawLum.map(v => Number((v - mean).toFixed(4)));
+      return { vector: centeredVector, mean, stdDev };
     }
 
-    // Menghitung tingkat kemiripan (Cosine Similarity) antara 2 vektor wajah (0.0 - 1.0)
-    function cosineSimilarity(v1, v2) {
+    /**
+     * Zero-Mean Cosine Similarity (Pearson Correlation)
+     * Mengubah skala [-1, 1] menjadi [0, 1] untuk kecocokan fitur struktur wajah.
+     */
+    function zeroMeanCosineSimilarity(v1, v2) {
       if (!v1 || !v2 || v1.length !== v2.length) return 0;
+      const mean1 = v1.reduce((a, b) => a + b, 0) / v1.length;
+      const mean2 = v2.reduce((a, b) => a + b, 0) / v2.length;
       let dot = 0, normA = 0, normB = 0;
       for (let i = 0; i < v1.length; i++) {
-        dot += v1[i] * v2[i];
-        normA += v1[i] * v1[i];
-        normB += v2[i] * v2[i];
+        const d1 = v1[i] - mean1;
+        const d2 = v2[i] - mean2;
+        dot += d1 * d2;
+        normA += d1 * d1;
+        normB += d2 * d2;
       }
       if (normA === 0 || normB === 0) return 0;
-      return dot / (Math.sqrt(normA) * Math.sqrt(normB));
+      const cos = dot / (Math.sqrt(normA) * Math.sqrt(normB));
+      return Math.max(0, cos);
     }
 
     /* =========================================================================
        [BAGIAN 2 — JAVASCRIPT] REGISTRASI BIOMETRIK WAJAH + DONGLE FISIK
-       Memenuhi Syarat Tugas Akhir #1 (Biometrik Wajah + Dongle) & #2 (Hash SHA-256)
        ========================================================================= */
     function switchAuthTab(tab) {
       const isLogin = tab === 'login';
@@ -663,18 +780,18 @@
       return Array.from(arr).map(b => b.toString(16).padStart(2, '0')).join('');
     }
 
-    // Mendaftarkan wajah dari webcam + mencetak file fisik (.dongle)
     async function registerAndDownloadDongle() {
       const username = document.getElementById('regUsername').value.trim();
       const password = document.getElementById('regPassword').value.trim();
       if (!username || !password) return alert('Isi Username dan Password terlebih dahulu!');
 
       const regVideo = document.getElementById('regFaceVideo');
-      let faceVector = extractFaceEmbedding(regVideo);
-      if (!faceVector) {
-        // Fallback jika kamera tidak tersedia di komputer
-        faceVector = Array.from({ length: 64 }, () => 0.5);
+      const profile = extractFaceProfile(regVideo);
+      if (profile.error) {
+        return alert('❌ Pendaftaran Wajah Ditolak!\n\n' + profile.error);
       }
+
+      const faceVector = profile.vector;
       const faceHash = await sha256(JSON.stringify(faceVector));
 
       const salt = randomHex(12);
@@ -721,7 +838,6 @@
       renderSavedAccountsChips();
     }
 
-    // Membaca & memvalidasi format file .dongle saat dimasukkan user
     function handleDongleUpload(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -750,7 +866,6 @@
       reader.readAsText(file);
     }
 
-    // Memindai wajah pengguna saat ini via webcam & mencocokkannya dengan vektor biometrik terdaftar
     function scanBiometric() {
       const username = document.getElementById('loginUsername').value.trim().toLowerCase();
       const storedAcc = registeredAccounts[username];
@@ -761,32 +876,33 @@
       }
 
       const loginVideo = document.getElementById('loginFaceVideo');
-      const liveVector = extractFaceEmbedding(loginVideo);
+      const liveProfile = extractFaceProfile(loginVideo);
       const badge = document.getElementById('bioBadge');
       const btn = document.getElementById('btnScanBio');
 
-      if (liveVector) {
-        const similarity = cosineSimilarity(refVector, liveVector);
-        const pct = (similarity * 100).toFixed(1);
-        // Ambang batas kemiripan wajah (Cosine Similarity >= 0.85)
-        if (similarity < 0.85) {
-          bioVerified = false;
-          badge.textContent = `Gagal (${pct}%)`;
-          badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30';
-          return alert(`❌ Verifikasi Wajah Gagal! Kemiripan wajah hanya ${pct}% (Minimal 85%). Pastikan pencahayaan cukup dan wajah menghadap kamera.`);
-        }
-        bioVerified = true;
-        bioFaceScore = `MATCH_${pct}%`;
-        badge.textContent = `Cocok ${pct}% ✓`;
-        btn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Wajah Terverifikasi (${pct}%)`;
-      } else {
-        // Fallback jika webcam tidak tersedia
-        bioVerified = true;
-        bioFaceScore = 'FALLBACK_CAM';
-        badge.textContent = 'Valid ✓';
-        btn.innerHTML = '<i class="fa-solid fa-circle-check"></i> Biometrik Valid';
+      // 1. Tolak jika kamera tertutup / terlalu gelap / kontras datar
+      if (liveProfile.error) {
+        bioVerified = false;
+        badge.textContent = 'Kamera Tertutup!';
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30';
+        return alert('❌ Verifikasi Wajah Ditolak!\n\n' + liveProfile.error);
       }
 
+      // 2. Hitung Zero-Mean Cosine Similarity (Pearson Correlation) dengan ambang ketat >= 92%
+      const similarity = zeroMeanCosineSimilarity(refVector, liveProfile.vector);
+      const pct = (similarity * 100).toFixed(1);
+
+      if (similarity < 0.92) {
+        bioVerified = false;
+        badge.textContent = `Gagal (${pct}%)`;
+        badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-red-500/20 text-red-400 border border-red-500/30';
+        return alert(`❌ Verifikasi Wajah Gagal! Kemiripan wajah hanya ${pct}% (Minimal 92.0%). Pastikan wajah asli menghadap kamera dengan pencahayaan yang sama.`);
+      }
+
+      bioVerified = true;
+      bioFaceScore = `MATCH_${pct}%`;
+      badge.textContent = `Cocok ${pct}% ✓`;
+      btn.innerHTML = `<i class="fa-solid fa-circle-check"></i> Wajah Terverifikasi (${pct}%)`;
       badge.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-400 border border-cyan-500/30';
       document.getElementById('bioCard').classList.add('border-cyan-500/50');
       checkLoginReady();
@@ -839,7 +955,6 @@
         dongleSerial: uploadedDongleData.dongleSerial
       };
 
-      // Hentikan stream kamera login agar webcam bisa dipakai untuk Video Call utama
       if (authCamStream) {
         authCamStream.getTracks().forEach(t => t.stop());
       }
@@ -860,6 +975,21 @@
         bc.postMessage({ type: 'OFFLINE', sender: currentUser.username });
       }
       location.reload();
+    }
+
+    function copyFullScript() {
+      const text = `NASKAH PRESENTASI APLIKASI CRYPTOCALL
+1. Pembukaan: Assalamualaikum warahmatullahi wabarakatuh. Hari ini saya akan mendemonstrasikan aplikasi CryptoCall, platform Video Call dan obrolan privat berbasis web yang menerapkan End-to-End Encryption (E2EE) serta autentikasi multi-faktor pengenalan wajah biometrik webcam standar dan Hardware Dongle.
+2. Registrasi Akun, Ekstraksi Wajah & Dongle: Password di-hash menggunakan SHA-256 + Random Salt. Wajah dicek kontrasnya (Liveness Variance Check) lalu diekstrak menjadi vektor fitur luminance 64-dimensi Zero-Mean + Face Hash SHA-256. Sistem mencetak file fisik .dongle berisi Serial Number, Hardware Secret, dan Digital Signature.
+3. Autentikasi Masuk (Login): Sistem memvalidasi tanda tangan file .dongle lalu memindai wajah secara real-time dengan Liveness Contrast Check (menolak kamera tertutup) dan menghitung kemiripannya menggunakan Zero-Mean Cosine Similarity (minimal 92%) sebelum membuka kunci sesi AES-256-GCM.
+4. Video Call 2-Pengguna (WebRTC): Kamera otomatis beralih ke panggung Video Call WebRTC. Pengguna memilih lawan bicara online di panel kiri dan menekan Call.
+5. Tiga Lapisan Kriptografi Obrolan: (a) Pesan Teks: Super Enkripsi Vigenere Cipher + AES-256-GCM; (b) Pesan File: ChaCha20 Stream Cipher (.enc); (c) Pesan Gambar: Steganografi LSB RGB.
+6. Audit Keamanan (DB Vault & Blockchain): Pesan penting berbintang disimpan ke DB Vault dalam bentuk ciphertext AES-256, dan seluruh aktivitas dicatat ke Blockchain Ledger yang terhubung melalui Hash SHA-256 blok sebelumnya. Terima kasih, wassalamualaikum warahmatullahi wabarakatuh.`;
+      navigator.clipboard.writeText(text).then(() => {
+        const btn = document.getElementById('btnCopyScript');
+        btn.innerHTML = '<i class="fa-solid fa-check"></i> Tersalin!';
+        setTimeout(() => { btn.innerHTML = '<i class="fa-solid fa-copy"></i> Salin Semua Naskah'; }, 2000);
+      });
     }
 
     /* =========================================================================
@@ -1033,7 +1163,7 @@
     };
 
     /* =========================================================================
-       [BAGIAN 4 — JAVASCRIPT] KONTROL KAMERA & MIKROFON LOKAL (MEDIADEVICES)
+       [BAGIAN 4 — JAVASCRIPT] KONTROL KAMERA & MIKROFON LOKAL
        ========================================================================= */
     async function startCamera() {
       try {
@@ -1067,7 +1197,7 @@
     }
 
     /* =========================================================================
-       [BAGIAN 5 — JAVASCRIPT] SUPER ENKRIPSI PESAN TEKS (VIGENÈRE + AES-256-GCM)
+       [BAGIAN 5 — JAVASCRIPT] SUPER ENKRIPSI PESAN TEKS
        ========================================================================= */
     function vigenereCipher(text, key = 'KRIPTO', decrypt = false) {
       let res = '', j = 0;
@@ -1118,7 +1248,7 @@
     }
 
     /* =========================================================================
-       [BAGIAN 6 — JAVASCRIPT] ENKRIPSI PESAN FILE (CHACHA20 STREAM CIPHER)
+       [BAGIAN 6 — JAVASCRIPT] ENKRIPSI PESAN FILE (CHACHA20)
        ========================================================================= */
     function chachaXorStream(bytes, keyStr = 'CHACHA20_FILE_KEY_32BYTES_SECRET') {
       const out = new Uint8Array(bytes.length);
@@ -1154,7 +1284,7 @@
     }
 
     /* =========================================================================
-       [BAGIAN 7 — JAVASCRIPT] STEGANOGRAFI PESAN GAMBAR (LSB RGB CANVAS)
+       [BAGIAN 7 — JAVASCRIPT] STEGANOGRAFI PESAN GAMBAR (LSB RGB)
        ========================================================================= */
     function sendStegoImage() {
       if (!selectedPeer) return alert('Pilih akun tujuan di kolom kiri terlebih dahulu!');
@@ -1218,7 +1348,7 @@
     }
 
     /* =========================================================================
-       [BAGIAN 8 — JAVASCRIPT] BASIS DATA PESAN PENTING & BLOCKCHAIN LEDGER
+       [BAGIAN 8 — JAVASCRIPT] BASIS DATA & BLOCKCHAIN LEDGER
        ========================================================================= */
     function getTimeNow() {
       return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1232,7 +1362,7 @@
         <div class="${isMe ? 'wa-bubble-out' : 'wa-bubble-in'} px-4 py-3 max-w-[88%]">
           <div class="flex items-center justify-between gap-4 mb-1">
             <span class="text-xs font-extrabold ${isMe ? 'text-emerald-200' : 'text-[#00a884]'}">${sender}</span>
-            <button onclick="saveToVault('${plain.replace(/'/g, "\'")}')" title="Simpan ke DB Terenkripsi" class="text-sm hover:scale-125 transition">⭐</button>
+            <button onclick="saveToVault('${plain.replace(/'/g, "\\'")}')" title="Simpan ke DB Terenkripsi" class="text-sm hover:scale-125 transition">⭐</button>
           </div>
           <p class="text-base text-white break-words leading-snug">${plain}</p>
           <div class="mt-2 pt-1.5 border-t border-white/15 flex items-center justify-between gap-2">
@@ -1335,7 +1465,7 @@
     }
 
     /* =========================================================================
-       [BAGIAN 9 — JAVASCRIPT] WEBRTC P2P SIGNALING (UNTUK DEMO 2 LAPTOP BERBEDA)
+       [BAGIAN 9 — JAVASCRIPT] WEBRTC P2P SIGNALING
        ========================================================================= */
     function setupPeer() {
       peerConn = new RTCPeerConnection({ iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] });
@@ -1385,3 +1515,4 @@
   </script>
 </body>
 </html>
+Menganalisis
